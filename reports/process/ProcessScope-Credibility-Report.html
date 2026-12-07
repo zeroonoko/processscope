@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>ProcessScope 工艺端仿真可信性分析报告</title>
+<style>
+  :root{
+    --paper:#f6f1e5; --paper2:#eee7d7; --ink:#17211d; --ink2:#2a352e;
+    --muted:#647068; --muted2:#8a928b; --line:#d8d0bf; --line2:#c7bca8;
+    --copper:#c26a3d; --copper2:#f4e3d8; --teal:#0f766e; --teal2:#e3f1ed;
+    --blue:#2456d8; --amber:#b7791f; --red:#c94a35; --green:#2f7d5b;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype","Songti SC","STSong","Noto Serif SC",Georgia,serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#e7dfd0;color:var(--ink);font-family:var(--sans);font-size:10.2pt;line-height:1.72;-webkit-font-smoothing:antialiased}
+  a{color:var(--teal);text-decoration:none;border-bottom:1px solid rgba(15,118,110,.25)}
+  .page{width:210mm;min-height:297mm;margin:8mm auto;padding:17mm 17mm 15mm;background:var(--paper);box-shadow:0 10px 30px rgba(23,33,29,.12);position:relative;page-break-after:always;overflow:hidden}
+  .page:last-child{page-break-after:auto}
+  .page.cover{background:var(--ink);color:var(--paper);padding:20mm 18mm}
+  .cover .kicker{color:#a9b8af}
+  .cover h1{font-family:var(--serif);font-size:38pt;line-height:1.08;font-weight:500;letter-spacing:-.04em;margin:18mm 0 6mm;max-width:160mm}
+  .cover h1 em{font-style:normal;color:#e9a68d}
+  .cover .sub{font-size:13pt;color:#c9d6cf;line-height:1.7;max-width:145mm}
+  .cover .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10mm}
+  .cover .tags span{font-family:var(--mono);font-size:7.5pt;letter-spacing:.08em;border:1px solid #40574b;color:#b9c8c0;padding:3px 7px;border-radius:3px}
+  .cover .verdict{display:flex;gap:8px;margin-top:18mm}
+  .cover .verdict div{flex:1;border-top:1px solid #40574b;padding-top:7px}
+  .cover .verdict b{display:block;font-family:var(--serif);font-size:18pt;font-weight:500;color:#f2b28f}
+  .cover .verdict span{font-size:8pt;color:#9fb1a7;line-height:1.5}
+  .cover .meta{position:absolute;left:18mm;right:18mm;bottom:6mm;display:flex;justify-content:space-between;padding-top:3px;font-family:var(--mono);font-size:6.2pt;color:#93a49a;letter-spacing:.05em}
+  .cover .big-mark{position:absolute;right:16mm;top:18mm;width:36mm;height:36mm;border:1px solid #40574b;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;opacity:.8}
+  .cover .big-mark i{display:block;background:#f6f1e5;border-radius:2px}.cover .big-mark i:nth-child(2){background:var(--copper)}.cover .big-mark i:nth-child(4){background:var(--teal)}
+  .kicker{font-family:var(--mono);font-size:7.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--muted2)}
+  h2{font-family:var(--serif);font-size:21pt;font-weight:500;letter-spacing:-.03em;line-height:1.18;margin:0 0 4mm;padding-top:4mm;border-top:1px solid var(--line)}
+  h3{font-size:11.2pt;margin:5mm 0 1.8mm;letter-spacing:.01em}
+  h4{font-size:9.8pt;margin:3.4mm 0 1mm}
+  p{margin:0 0 2.6mm;color:var(--ink2)}
+  ul,ol{margin:1mm 0 3mm;padding-left:5mm;color:var(--ink2)}
+  li{margin:0 0 1.3mm}
+  .small{font-size:8.4pt;line-height:1.6;color:var(--muted)}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)}
+  .copper{color:var(--copper)}
+  .teal{color:var(--teal)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm}
+  .card{background:#fbf7ed;border:1px solid var(--line);border-radius:3mm;padding:4mm}
+  .card.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .card.dark p,.card.dark li{color:#b9c8c0}
+  .card .label{font-family:var(--mono);font-size:7pt;letter-spacing:.1em;color:var(--muted2);text-transform:uppercase;margin-bottom:1.5mm}
+  .card.dark .label{color:#93a49a}
+  .card h4{margin:0 0 1.5mm;font-size:10.5pt}
+  .callout{border-left:3px solid var(--amber);background:#f7ecd5;padding:3mm 4mm;margin:3mm 0;font-size:8.8pt;color:#5d4a22;border-radius:0 2mm 2mm 0}
+  .callout.teal{border-left-color:var(--teal);background:var(--teal2);color:#24544d}
+  .callout.red{border-left-color:var(--red);background:#f8e4de;color:#6e2d20}
+  .badge{display:inline-block;font-family:var(--mono);font-size:6.8pt;letter-spacing:.04em;padding:1mm 2mm;border-radius:2mm;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.ok{background:#e7f3ec;color:var(--green);border-color:#b8d8c7}
+  .badge.warn{background:#f8eed8;color:var(--amber);border-color:#e4cfa5}
+  .badge.bad{background:#f7e2dc;color:var(--red);border-color:#e6b9ae}
+  .runhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:2mm;margin-bottom:5mm;font-family:var(--mono);font-size:7pt;color:var(--muted2);letter-spacing:.06em}
+  .runfoot{position:absolute;left:17mm;right:17mm;bottom:8mm;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:2mm;font-family:var(--mono);font-size:6.6pt;color:var(--muted2);letter-spacing:.04em}
+  .lead{font-size:12.2pt;line-height:1.72;color:var(--ink);margin-bottom:4mm}
+  .lead b{color:var(--copper)}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;margin:4mm 0}
+  .kpi{border:1px solid var(--line);background:#fbf7ed;border-radius:2mm;padding:2.5mm 3mm}
+  .kpi span{display:block;font-family:var(--mono);font-size:6.7pt;letter-spacing:.08em;color:var(--muted2)}
+  .kpi b{display:block;font-family:var(--serif);font-size:21pt;font-weight:500;line-height:1.08;margin-top:1mm}
+  .kpi small{font-family:var(--mono);font-size:6.4pt;color:var(--muted2)}
+  table{width:100%;border-collapse:collapse;margin:2.5mm 0 4mm;font-size:7.8pt;line-height:1.45;page-break-inside:auto}
+  th,td{border-bottom:1px solid #ded6c7;padding:1.8mm 2mm;text-align:left;vertical-align:top}
+  th{font-family:var(--mono);font-size:6.6pt;letter-spacing:.05em;color:var(--muted2);font-weight:500;background:#f2ebdc}
+  tr{page-break-inside:avoid}
+  td b{color:var(--ink)}
+  .figure{margin:4mm 0 5mm;page-break-inside:avoid}
+  .figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:2mm;background:#fffdf7}
+  .figure .cap{font-size:7.5pt;color:var(--muted);line-height:1.55;margin-top:1.5mm}
+  .figure .cap b{color:var(--ink)}
+  .level-row{display:grid;grid-template-columns:30mm 1fr 18mm;gap:2mm;align-items:start;border-bottom:1px solid var(--line);padding:2mm 0;font-size:8.2pt}
+  .level-row .l{font-family:var(--mono);font-size:7pt;color:var(--copper)}
+  .bar-row{display:grid;grid-template-columns:32mm 1fr 12mm;gap:2mm;align-items:center;margin:1.5mm 0;font-size:8pt}
+  .bar{height:2.2mm;background:#e4dccb;border-radius:2mm;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--copper),var(--teal))}
+  .flow{display:flex;align-items:stretch;gap:0;margin:4mm 0}
+  .flow .step{flex:1;border:1px solid var(--line);background:#fbf7ed;padding:3mm;position:relative}
+  .flow .step:not(:last-child){border-right:0}
+  .flow .step:after{content:"→";position:absolute;right:-2.4mm;top:50%;transform:translateY(-50%);z-index:2;width:4.8mm;height:4.8mm;background:var(--copper);color:#fff;border-radius:50%;display:grid;place-items:center;font-size:8pt}
+  .flow .step:last-child:after{display:none}
+  .flow .step span{font-family:var(--mono);font-size:6.5pt;color:var(--copper)}
+  .flow .step b{display:block;font-size:8.8pt;margin:1mm 0}
+  .flow .step p{font-size:7.2pt;line-height:1.45;color:var(--muted);margin:0}
+  .matrix{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:2mm;overflow:hidden;margin:3mm 0}
+  .matrix div{padding:3mm;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:8pt}
+  .matrix div:nth-child(2n){border-right:0}.matrix div:nth-last-child(-n+2){border-bottom:0}
+  .matrix b{display:block;font-size:8.8pt;margin-bottom:1mm}
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:1mm 8mm;font-size:9pt;margin:4mm 0}
+  .toc div{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:1.3mm 0}
+  .toc span{font-family:var(--mono);font-size:7pt;color:var(--muted2)}
+  .refs{font-size:7.8pt;line-height:1.55}
+  .refs li{margin-bottom:1.6mm}
+  .refs .mono{font-size:6.8pt;color:var(--muted2)}
+  .quote{font-family:var(--serif);font-size:15pt;line-height:1.45;color:var(--ink);border-left:3px solid var(--copper);padding-left:5mm;margin:5mm 0}
+  .two-col{column-count:2;column-gap:7mm;font-size:8.6pt;line-height:1.65}
+  .two-col p{margin-bottom:2mm}
+  .cover .disclaimer{position:absolute;left:18mm;right:18mm;bottom:15mm;font-size:6.8pt;color:#8fa197;line-height:1.5;border-top:1px solid #40574b;padding-top:2mm}
+  .cover-figure{position:absolute;left:18mm;bottom:42mm;width:110mm;background:#fffdf7;padding:2mm;border-radius:2mm;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .cover-figure img{display:block;width:100%;height:auto;border-radius:1mm}
+  .cover-figure span{display:block;font-family:var(--mono);font-size:6pt;letter-spacing:.08em;color:#6a756d;padding:1.2mm 1mm 0}
+  @page{size:A4;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .page{margin:0;box-shadow:none;width:210mm;min-height:297mm}
+    .page.cover{background:var(--ink)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <div class="big-mark"><i></i><i></i><i></i><i></i></div>
+  <div class="kicker">PROCESSSCOPE / CREDIBILITY ANALYSIS · MODEL v1.2</div>
+  <h1>工艺端仿真工具的<br><em>可信性分析</em></h1>
+  <p class="sub">从器件目标到工艺剖面：一个可解释的 TCAD-lite 工作台。它做什么、凭什么可信、在哪里必须停下来。</p>
+  <div class="tags"><span>器件 / TCAD</span><span>2D 剖面</span><span>工艺 flow</span><span>解析 IV / C-V</span><span>校准边界</span></div>
+  <div class="verdict">
+    <div><b>有条件可信</b><span>概念评审 / 方案讨论</span></div>
+    <div><b>不可直接流片</b><span>非 Sentaurus / 非 PDK</span></div>
+    <div><b>可做 TCAD 前端</b><span>导出假设，交给 DEVSIM</span></div>
+  </div>
+  <div class="cover-figure"><img src="fig-cross-finfet.png" alt="FinFET concept cross-section"><span>CONCEPT CROSS-SECTION / FINFET / NOT TO SCALE</span></div>
+  <div class="disclaimer">本报告评估的是 ProcessScope v1.2.0 的方法与证据链，不是对任何具体工艺、器件或产品的性能背书。所有 PPA、IV、BV、Ron 与剖面尺寸均为概念级/解析级结果。</div>
+  <div class="meta"><span>独立分析 · 2026-12-07</span><span>Scope: device / process concept · GitHub checked 2026-12-07</span><span>ProcessScope / 工艺镜</span></div>
+</section>
+
+<!-- PAGE 2: SUMMARY -->
+<section class="page">
+  <div class="runhead"><span>PROCESSSCOPE / CREDIBILITY REPORT</span><span>00 / EXECUTIVE SUMMARY</span></div>
+  <div class="kicker">00 / 结论先行</div>
+  <h2>它不是“更快的 Sentaurus”，<br>而是把工艺假设变得可检查。</h2>
+  <p class="lead">用户要的是<b>工艺端仿真</b>，不是架构端模块图。ProcessScope 因此把输入改为器件/工艺目标，输出改为<b>二维剖面、工艺流程、掺杂剖面与解析 IV/C-V</b>，并在每一步标注假设与证据边界。</p>
+  <div class="grid3">
+    <div class="card"><div class="label">可信的部分</div><h4>概念级工艺/器件草案</h4><p>器件选型、层栈、栅堆叠、工艺步骤、关键尺寸与量级趋势可以被快速生成、追溯和讨论。</p></div>
+    <div class="card"><div class="label">不可信的部分</div><h4>预测精度 / 可制造性</h4><p>没有 PDE 求解、没有 PDK 校准、没有硅数据；不能替代 Sentaurus/DEVSIM，不能生成 fab recipe。</p></div>
+    <div class="card"><div class="label">如何变可信</div><h4>校准 + 专家闭环</h4><p>把掺杂/偏置/结构导出到 DEVSIM，用 split 实验与硅数据校准；建立误差预算与版本化模型。</p></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><span>DEVICE / NODE ACCURACY</span><b>4 / 4</b><small>curated cases</small></div>
+    <div class="kpi"><span>EXPECTED LAYER RECALL</span><b>24 / 24</b><small>schematic layers</small></div>
+    <div class="kpi"><span>CHECK RESULTS</span><b>50 / 11 / 0</b><small>pass / warn / fail</small></div>
+    <div class="kpi"><span>AVG. CONFIDENCE</span><b>63.3</b><small>/ 100 · concept</small></div>
+  </div>
+  <div class="callout teal"><b>一句话结论：</b>ProcessScope 对“把器件目标翻译成可讨论的工艺剖面与假设”是有条件可信的；对“预测硅片上的 Vth/Ion/Ioff/BV”尚不可信。它的价值在于把不确定性显式化，而不是把不确定性藏起来。</div>
+  <h3>报告结构</h3>
+  <div class="toc">
+    <div><span>01</span>任务、范围与结论</div><div><span>06</span>验证结果</div>
+    <div><span>02</span>为什么工艺端更难</div><div><span>07</span>局限与风险</div>
+    <div><span>03</span>GitHub 现有工作扫描</div><div><span>08</span>与工业/开源工具的定位</div>
+    <div><span>04</span>方法与系统设计</div><div><span>09</span>路线图</div>
+    <div><span>05</span>可信性框架</div><div><span>10</span>结论与参考资料</div>
+  </div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>02</span></div>
+</section>
+
+<!-- PAGE 3: SCOPE -->
+<section class="page">
+  <div class="runhead"><span>01 / TASK & SCOPE</span><span>WHAT WAS BUILT</span></div>
+  <h2>01 · 任务、范围与结论</h2>
+  <p>最初的需求是“输入芯片功能要求，输出芯片结构，包括简图，并有明确解释，参考 GitHub 项目”。在确认“要的是工艺端的仿真，不是架构端”之后，范围被重新定义为：</p>
+  <div class="grid2">
+    <div class="card"><div class="label">INPUT</div><h4>器件 / 工艺目标</h4><p>器件类型（Planar / FinFET / GAA / LDMOS）、节点、Vdd、Vth、Ion、Ioff、EOT、Lg、BV、Ron、温度，以及一段自然语言功能描述。</p></div>
+    <div class="card"><div class="label">OUTPUT</div><h4>剖面 + 工艺 + 曲线</h4><p>2D 器件剖面、材料/掺杂层、关键尺寸、9–15 步概念工艺、掺杂剖面、Id–Vg / Id–Vd / C–V、检查项与可信度。</p></div>
+  </div>
+  <h3>1.1 这一版明确不做什么</h3>
+  <ul>
+    <li><b>不做架构端：</b>不输出 SoC 模块图、NoC、CPU/NPU 组合或 PPA 面积估算。</li>
+    <li><b>不做完整 TCAD：</b>不求解 Poisson + 电子/空穴连续性方程的耦合 PDE；不进行网格收敛、牛顿迭代与收敛性诊断。</li>
+    <li><b>不做工艺 recipe：</b>工艺步骤是知识库模板，不是某代工厂的 recipe、设备参数或设计规则。</li>
+    <li><b>不做硅预测：</b>不声称 Vth/Ion/Ioff/BV 的精度；不包含 GIDL、BTBT、量子限制、自热、统计变异与可靠性退化。</li>
+  </ul>
+  <div class="callout red"><b>关键区分：</b>“工艺端”不等于“工艺模拟器”。本工具做的是工艺/器件概念的<b>结构化与解析估算</b>；真正的工艺模拟需要扩散/氧化/刻蚀/沉积求解，真正的器件模拟需要 drift-diffusion/Poisson 求解，两者都需要校准。</div>
+  <h3>1.2 结论分级</h3>
+  <table>
+    <thead><tr><th>主张</th><th>结论</th><th>证据</th></tr></thead>
+    <tbody>
+      <tr><td>能根据器件目标生成可读的 2D 剖面</td><td><span class="badge ok">可信</span></td><td>4 个器件模板、24/24 预期层命中、剖面可导出 SVG/PNG</td></tr>
+      <tr><td>能把目标映射到工艺步骤与栅堆叠</td><td><span class="badge ok">有条件可信</span></td><td>9–15 步流程、4/4 器件/节点识别、检查项可追溯</td></tr>
+      <tr><td>IV/C-V 曲线可用于趋势与量级比较</td><td><span class="badge warn">有限可信</span></td><td>解析模型；未校准；用于方向判断，不用于 signoff</td></tr>
+      <tr><td>能预测硅片上的 Vth/Ion/Ioff/BV</td><td><span class="badge bad">不可信</span></td><td>无 PDE、无 PDK、无硅数据；误差未被量化</td></tr>
+      <tr><td>能替代 Sentaurus / DEVSIM</td><td><span class="badge bad">不可信</span></td><td>模型层级与数值方法不同；应作为前端，而非替代</td></tr>
+    </tbody>
+  </table>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>03</span></div>
+</section>
+
+<!-- PAGE 4: WHY HARD -->
+<section class="page">
+  <div class="runhead"><span>02 / WHY PROCESS IS HARDER</span><span>MODEL HIERARCHY</span></div>
+  <h2>02 · 为什么工艺端比架构端更难</h2>
+  <p>架构端可以在“模块—接口—带宽”的抽象层自洽；工艺端必须同时满足<b>几何、材料、掺杂、热预算、电学与可制造性</b>，而且每一层都有独立的误差来源。</p>
+  <div class="grid2">
+    <div class="card"><div class="label">ARCHITECTURE</div><h4>模块图可以“看起来对”</h4><p>CPU + NPU + NoC + LPDDR 的组合可以在没有 RTL 的情况下自洽；错误往往在性能/面积，而不是“图不成立”。</p></div>
+    <div class="card"><div class="label">PROCESS / DEVICE</div><h4>剖面必须“物理上成立”</h4><p>结深不能穿过沟道，栅氧不能比 EOT 还薄，热预算不能把掺杂扩到源漏之外；这些约束会互相打架。</p></div>
+  </div>
+  <h3>2.1 四层证据，不能互相替代</h3>
+  <div class="level-row"><div class="l">E1 · 可复现实验</div><div>同一输入可重复得到同一剖面/曲线；测试可运行；版本可追溯。</div><div><span class="badge ok">本工具具备</span></div></div>
+  <div class="level-row"><div class="l">E2 · 公开代码/基准</div><div>DEVSIM、SkyWater PDK、PyTaurus 等公开项目提供的求解器/工艺栈/自动化路径。</div><div><span class="badge warn">部分引用</span></div></div>
+  <div class="level-row"><div class="l">E3 · 文献/行业实践</div><div>器件物理公式、工艺模块顺序、EOT/功函数/结深等经验关系。</div><div><span class="badge warn">知识库</span></div></div>
+  <div class="level-row"><div class="l">E4 · 专家判断</div><div>“这个流程是否像一条真实工艺路线”“这个 Vth 是否可信”需要工艺整合/器件工程师判断。</div><div><span class="badge bad">未闭环</span></div></div>
+  <p class="small">这张表是整份报告的核心：ProcessScope 主要提供 E1 + E3，部分引用 E2；它没有 E4 的专家签字，也没有硅数据校准。因此“有条件可信”不是措辞保守，而是证据层级的直接结果。</p>
+  <div class="quote">“能画出剖面”与“能预测剖面”之间，隔着网格、材料参数、边界条件与校准数据。</div>
+  <h3>2.2 工艺端的三个硬约束</h3>
+  <table>
+    <thead><tr><th>约束</th><th>为什么难</th><th>本工具的处理</th></tr></thead>
+    <tbody>
+      <tr><td>热预算</td><td>激活退火同时扩散掺杂；先进节点要求“足够激活、足够浅结”</td><td>用 Arrhenius 扩散长度做量级检查；不求解扩散方程</td></tr>
+      <tr><td>栅堆叠</td><td>EOT、界面层、功函数、漏电与可靠性相互耦合</td><td>EOT→Cox→Vth/SS；由目标 Vth 反推 Φm</td></tr>
+      <tr><td>几何/工艺窗口</td><td>fin 宽度、sheet 厚度、spacer、结深必须同时可制造</td><td>模板 + 关键尺寸检查；不做光刻/刻蚀仿真</td></tr>
+    </tbody>
+  </table>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>04</span></div>
+</section>
+
+<!-- PAGE 5: GITHUB -->
+<section class="page">
+  <div class="runhead"><span>03 / GITHUB LANDSCAPE</span><span>PRIOR ART</span></div>
+  <h2>03 · GitHub 现有工作扫描</h2>
+  <p>我们检索了 TCAD、器件仿真、PDK 与 Sentaurus 自动化相关项目，重点看“它解决了哪一层”和“它不能解决什么”。Stars 为 2026-12-07 的 GitHub API 数据，只代表社区关注度。</p>
+  <table>
+    <thead><tr><th>项目</th><th>Stars</th><th>License</th><th>它解决的那一层</th><th>对本工具的借鉴 / 边界</th></tr></thead>
+    <tbody>
+      <tr><td><b>DEVSIM</b><br><span class="small">devsim/devsim</span></td><td>332</td><td>Apache-2.0</td><td>有限体积 TCAD 器件求解器（Poisson + drift-diffusion），Python 脚本化</td><td>真实物理求解的首选下游；需要网格、材料参数、偏置与收敛调参，不是剖面生成器。</td></tr>
+      <tr><td><b>SkyWater PDK</b><br><span class="small">google/skywater-pdk</span></td><td>3828</td><td>Apache-2.0</td><td>130nm 开放 PDK：层栈、器件模型、设计规则</td><td>校准层名/厚度/材料命名的现实参照；PDK 不是仿真器。</td></tr>
+      <tr><td><b>PyTaurus</b><br><span class="small">thomashirtz/pytaurus</span></td><td>72</td><td>Apache-2.0</td><td>Python 封装 Sentaurus SDE/SDevice</td><td>说明工业 TCAD 的输入是结构+物理模型+偏置扫描；依赖商业许可证。</td></tr>
+      <tr><td><b>devphys</b><br><span class="small">joaln27/devphys</span></td><td>6</td><td>Apache-2.0</td><td>Sky130 上漂移-扩散 TCAD，覆盖 300–77K 与冻析效应</td><td>“校准到硅”的证据链范例；项目年轻、不能外推到 3nm GAA。</td></tr>
+      <tr><td><b>FerroX</b><br><span class="small">AMReX-Microelectronics/FerroX</span></td><td>41</td><td>Other</td><td>三维相场 + 静电耦合的铁电器件仿真</td><td>多物理场分层（网格/本构/求解/可视化）；不是硅 CMOS 工艺。</td></tr>
+      <tr><td><b>Semiconductor Device Modeling</b><br><span class="small">LaelaZorana/...</span></td><td>0</td><td>MIT</td><td>MOSFET I-V、PN 结漂移-扩散、C-V、缩放与可靠性</td><td>与本工具解析模型最接近；教学/模型代码，未经工业 PDK 校准。</td></tr>
+      <tr><td><b>半导体器件虚拟仿真实验平台</b><br><span class="small">samaLin/...</span></td><td>4</td><td>未声明</td><td>PN 结、BJT、MOSCAP、能带、迁移率教学模块</td><td>教学型可视化组织方式；不是可制造 flow。</td></tr>
+      <tr><td><b>FoMpy</b><br><span class="small">gabrielesp/FoMpy</span></td><td>3</td><td>GPL-3.0</td><td>从 TCAD 结果提取 Vth/SS/Ion/Ioff 等 FoM</td><td>提醒“曲线必须变成可比较指标”；依赖外部仿真数据。</td></tr>
+    </tbody>
+  </table>
+  <h3>3.1 扫描结论</h3>
+  <div class="grid3">
+    <div class="card"><div class="label">FRAGMENTED</div><h4>工具是分层的</h4><p>PDK、求解器、自动化、指标提取各自成熟，但输入/输出格式与假设不统一。</p></div>
+    <div class="card"><div class="label">NO END-TO-END</div><h4>没有“目标→剖面→flow→曲线”的一体工具</h4><p>在本次检索范围内，没有看到把自然语言/器件目标直接变成剖面、工艺步骤、解析曲线与可信度评分的可运行开源工具。</p></div>
+    <div class="card"><div class="label">CALIBRATION GAP</div><h4>开源 TCAD 也缺硅校准</h4><p>DEVSIM 是求解器，不是校准数据；devphys 展示了校准路径，但覆盖有限。</p></div>
+  </div>
+  <div class="callout"><b>对我们的启示：</b>不要重复造 DEVSIM 的求解器；把价值放在“输入结构化、剖面/工艺可视化、假设追踪、可信度评分、导出到真实 TCAD”这一层。</div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>05</span></div>
+</section>
+
+<!-- PAGE 6: METHOD -->
+<section class="page">
+  <div class="runhead"><span>04 / METHOD</span><span>SYSTEM DESIGN</span></div>
+  <h2>04 · 方法与系统设计</h2>
+  <p>ProcessScope 是一个本地运行的静态 Web 应用：确定性规则 + 器件/工艺知识库 + 解析物理模型。没有把“生成剖面”交给黑箱大模型，因为工艺端的错误往往不是“图不好看”，而是“物理上不成立”。</p>
+  <div class="flow">
+    <div class="step"><span>01</span><b>解析</b><p>器件类型、节点、Vth/Ion/Ioff/EOT/BV/Ron、工艺关键词。</p></div>
+    <div class="step"><span>02</span><b>映射</b><p>4 类器件模板 + 栅堆叠 + 工艺步骤模板。</p></div>
+    <div class="step"><span>03</span><b>剖面</b><p>1D 注入/扩散 → 掺杂剖面 → 2D SVG 数据模型。</p></div>
+    <div class="step"><span>04</span><b>解析物理</b><p>Cox、Vth、量子修正、SS、DIBL、串联电阻、Ion/Ioff。</p></div>
+    <div class="step"><span>05</span><b>检查</b><p>覆盖、节点匹配、EOT、热预算、结深、Φm、目标一致性。</p></div>
+  </div>
+  <h3>4.1 四个器件模板</h3>
+  <table>
+    <thead><tr><th>模板</th><th>典型节点</th><th>核心几何</th><th>关键工艺</th></tr></thead>
+    <tbody>
+      <tr><td>Planar MOSFET</td><td>180–28nm</td><td>Lg、EOT、xj、STI、spacer</td><td>STI、阱/Vth 注入、栅堆叠、LDD/Halo、S/D 退火</td></tr>
+      <tr><td>FinFET</td><td>22–5nm</td><td>finW、finH、pitch、EOT</td><td>fin 图形化、STI/reveal、dummy gate、S/D epi、RMG</td></tr>
+      <tr><td>GAA Nanosheet</td><td>5–2nm</td><td>sheetW、sheetT、gap、nsheets</td><td>超晶格外延、inner spacer、channel release、GAA 栅堆叠</td></tr>
+      <tr><td>LDMOS</td><td>180–40nm</td><td>Ldrift、Nd、tdrift、BV/Ron</td><td>埋层、外延、场氧、N-drift、P-body、厚栅氧</td></tr>
+    </tbody>
+  </table>
+  <p>v1.2 的剖面由“注入列表（species/energy/dose）→ 高斯 Rp/ΔRp → Arrhenius 扩散展宽 → net doping 过零点求 xj”得到；仍无横向扩散、团簇/固溶度与瞬态增强扩散。</p>
+  <h3>4.2 解析模型（核心公式）</h3>
+  <table>
+    <thead><tr><th>量</th><th>公式</th><th>用途 / 边界</th></tr></thead>
+    <tbody>
+      <tr><td>Cox</td><td class="mono">Cox = εox / EOT</td><td>栅电容面密度；EOT 是等效值，不是物理厚度。</td></tr>
+      <tr><td>Vth</td><td class="mono">Vth = Vfb + 2φF + γ√(2φF) + ΔVth,q</td><td>由目标 Vth 反推 Φm；ΔVth,q = 0.5·E1，E1 ≈ 1.98/tbody² eV。</td></tr>
+      <tr><td>SS</td><td class="mono">SS = 60·(1 + Cd/Cox)·geom·(T/300)</td><td>下限随 T 缩放；几何因子降低有效 SS。</td></tr>
+      <tr><td>DIBL</td><td class="mono">DIBL ∝ exp(−Lg/2λ)</td><td>λ 由 EOT 与体厚决定；只给趋势，不是 2D 静电求解。</td></tr>
+      <tr><td>Ion</td><td class="mono">Ion0 = 0.22·Weff·vsat·Cox·(Vdd−Vth); Ion = Ion0/(1+Ion0·Rs/Vov)</td><td>速度饱和 + 源漏串联电阻；Rs 为经验值 60/80/120 Ω·µm。</td></tr>
+      <tr><td>Ioff</td><td class="mono">Ioff ≈ I0·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)·e^((T−300)/70)</td><td>由 Vth/SS/DIBL 外推；未含 GIDL/BTBT/结漏。</td></tr>
+      <tr><td>Ron</td><td class="mono">Ron ≈ 0.07·Ldrift/(qμNd·tdrift)</td><td>LDMOS 漂移区电阻；经验系数，需校准。</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><b>“可解释”意味着：</b>每个曲线点都能回溯到上面的公式、输入目标和假设；不是“模型觉得这个 Vth 合理”。</div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>06</span></div>
+</section>
+
+<!-- PAGE 7: CREDIBILITY FRAMEWORK -->
+<section class="page">
+  <div class="runhead"><span>05 / CREDIBILITY FRAMEWORK</span><span>EVIDENCE & CLAIMS</span></div>
+  <h2>05 · 可信性框架</h2>
+  <p>我们不用“准确率”一个数字概括工艺端工具。可信性被拆成五个可检查的维度，并且明确区分“流程质量”与“物理精度”。</p>
+  <div class="grid2">
+    <div class="card"><div class="label">DEFINITION</div><h4>可信性 ≠ 正确性</h4><p>可信性是“在什么范围内、基于什么证据、可以相信到什么程度”。正确性需要与硅数据/独立 TCAD 对比，本版尚未完成。</p></div>
+    <div class="card"><div class="label">SCORE</div><h4>63.3 / 100 · 概念级</h4><p>评分由模型保真度、输入完整度、内部一致性、校准证据、可追溯性加权；高后果器件再扣风险分。</p></div>
+  </div>
+  <h3>5.1 五个评分维度</h3>
+  <div class="bar-row"><span>模型保真度</span><div class="bar"><i style="width:48%"></i></div><span class="mono">48</span></div>
+  <div class="bar-row"><span>输入完整度</span><div class="bar"><i style="width:100%"></i></div><span class="mono">100</span></div>
+  <div class="bar-row"><span>内部一致性</span><div class="bar"><i style="width:75%"></i></div><span class="mono">75</span></div>
+  <div class="bar-row"><span>校准证据</span><div class="bar"><i style="width:28%"></i></div><span class="mono">28</span></div>
+  <div class="bar-row"><span>可追溯性</span><div class="bar"><i style="width:100%"></i></div><span class="mono">100</span></div>
+  <p class="small">上图为 FinFET 案例的维度分值示意；不同案例的分数会随输入完整度、检查结果与风险校正变化。权重：30/25/20/15/10。</p>
+  <h3>5.2 主张—证据矩阵</h3>
+  <table>
+    <thead><tr><th>主张</th><th>支持证据</th><th>反证 / 缺口</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>剖面层名/顺序与器件类型一致</td><td>4 个模板、24/24 预期层、SVG 可检查</td><td>没有与 SEM 截面或 PDK 层栈逐层对比</td><td><span class="badge ok">可信（概念级）</span></td></tr>
+      <tr><td>工艺步骤顺序符合 FEOL/MOL/BEOL 逻辑</td><td>工艺知识库 + 关键步骤检查</td><td>不是特定代工厂 recipe；缺少工艺整合签字</td><td><span class="badge warn">有条件可信</span></td></tr>
+      <tr><td>Vth/SS/DIBL 趋势可用于方案比较</td><td>解析公式 + 4 案例合理量级</td><td>未与 TCAD/硅数据对比；量子/短沟道效应未建模</td><td><span class="badge warn">有限可信</span></td></tr>
+      <tr><td>Ion/Ioff 可预测硅片结果</td><td>—</td><td>无校准；GIDL/BTBT/变异/自热缺失</td><td><span class="badge bad">不可信</span></td></tr>
+      <tr><td>可作为 DEVSIM/Sentaurus 前端</td><td>剖面/层/目标可导出；参考 DEVSIM 架构</td><td>尚未生成 DEVSIM 网格/脚本；需要格式适配</td><td><span class="badge warn">路线图</span></td></tr>
+    </tbody>
+  </table>
+  <h3>5.3 什么会推翻当前结论</h3>
+  <ul>
+    <li>独立 TCAD 对比显示 Ion/Ioff/Vth 在 10 个以上器件上误差超过 2×，且无法通过参数校准消除。</li>
+    <li>工艺专家指出某类器件的步骤顺序存在系统性错误（例如 GAA 的 channel release 与 inner spacer 顺序）。</li>
+    <li>剖面几何出现不可制造组合（结深 > 栅长、EOT > 物理栅氧厚度、热预算导致掺杂穿透）。</li>
+    <li>用户把曲线当作 signoff 数据，而没有做校准/专家评审——这时问题不在工具，而在使用方式。</li>
+  </ul>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>07</span></div>
+</section>
+
+<!-- PAGE 8: VALIDATION -->
+<section class="page">
+  <div class="runhead"><span>06 / VALIDATION</span><span>TEST RESULTS</span></div>
+  <h2>06 · 验证结果</h2>
+  <p>验证由两层组成：<b>22 个单元/回归测试</b>（结构、曲线、导出、确定性、边界）与 <b>4 个器件案例 + 2 个压力案例</b>（端到端行为）。测试代码可复现，输出为 JSON。</p>
+  <div class="kpi-row">
+    <div class="kpi"><span>UNIT / REGRESSION</span><b>22 / 22</b><small>pass</small></div>
+    <div class="kpi"><span>DEVICE / NODE</span><b>4 / 4</b><small>curated</small></div>
+    <div class="kpi"><span>LAYER RECALL</span><b>24 / 24</b><small>expected</small></div>
+    <div class="kpi"><span>CHECKS</span><b>50 / 11 / 0</b><small>pass / warn / fail</small></div>
+  </div>
+  <table>
+    <thead><tr><th>案例</th><th>器件 / 节点</th><th>剖面层</th><th>步骤 / masks</th><th>Vth / Ion / Ioff</th><th>SS / DIBL</th><th>可信度</th></tr></thead>
+    <tbody>
+      <tr><td>低功耗 MCU</td><td>Planar / 40nm</td><td>13</td><td>15 / 8</td><td>0.35V / 450µA/µm / 1nA/µm</td><td>64.4mV/dec / 11.8mV/V</td><td><b>70</b> · B</td></tr>
+      <tr><td>高性能 CPU</td><td>FinFET / 7nm</td><td>15</td><td>11 / 7</td><td>0.25V / 900µA/µm / 10nA/µm</td><td>60mV/dec / 29.2mV/V</td><td><b>65</b> · B</td></tr>
+      <tr><td>3nm GAA</td><td>GAA / 3nm</td><td>15</td><td>11 / 5</td><td>0.20V / 767µA/µm / 58.5nA/µm</td><td>60mV/dec / 8.6mV/V</td><td><b>55</b> · C</td></tr>
+      <tr><td>60V LDMOS</td><td>LDMOS / 180nm</td><td>13</td><td>9 / 7</td><td>1.50V / 305µA/µm / &lt;0.01nA/µm</td><td>94.7mV/dec / 19.9mV/V</td><td><b>63</b> · C</td></tr>
+    </tbody>
+  </table>
+  <figure class="figure"><img src="fig-cross-finfet.png" alt="FinFET 剖面"><div class="cap"><b>图 1 ·</b> 7nm FinFET 概念剖面：Fin、HfO₂/TiN 栅堆叠、spacer、S/D 外延、STI、接触与关键尺寸。剖面纵向放大，非按比例。</div></figure>
+  <h3>6.1 压力案例</h3>
+  <table>
+    <thead><tr><th>案例</th><th>预期</th><th>实际</th><th>可信度</th></tr></thead>
+    <tbody>
+      <tr><td>7nm Planar（工艺路线不匹配）</td><td>节点归一、触发警告</td><td>归一至 28nm；4 个 fail / 2 warn</td><td><b>40</b> · D</td></tr>
+      <tr><td>5V LDMOS（低 BV）</td><td>BV/Ron/热预算检查收紧</td><td>2 warn / 1 fail</td><td><b>55</b> · C</td></tr>
+    </tbody>
+  </table>
+  <p class="small">压力案例说明评分不是“越高越好”的装饰：当输入与器件/工艺范围冲突时，分数会显著下降，检查项会变红。</p>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>08</span></div>
+</section>
+
+<!-- PAGE 9: FIGURES -->
+<section class="page">
+  <div class="runhead"><span>06 / VALIDATION</span><span>FIGURES</span></div>
+  <h2>06 · 曲线与工艺 flow</h2>
+  <figure class="figure"><img src="fig-curves.png" alt="解析 IV/C-V 曲线"><div class="cap"><b>图 2 ·</b> 解析 Id–Vg（对数）、Id–Vd（线性）与 C–V。曲线用于趋势与量级比较；Id–Vg 的亚阈值/开态过渡是解析拼接，不是 PDE 解。v1.2 应用内另有 1D 注入/扩散掺杂剖面。</div></figure>
+  <figure class="figure"><img src="fig-process.png" alt="概念工艺流程" style="width:82%;margin:0 auto"><div class="cap"><b>图 3 ·</b> FinFET 概念工艺流程：fin 图形化 → STI/reveal → dummy gate → S/D epi → RMG → 接触/BEOL。每一步给出设备、参数、目的与控制点。</div></figure>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>09</span></div>
+</section>
+
+<!-- PAGE 10: LIMITS -->
+<section class="page">
+  <div class="runhead"><span>07 / LIMITS & RISKS</span><span>WHAT CAN GO WRONG</span></div>
+  <h2>07 · 局限与风险</h2>
+  <p>可信性报告的价值，一半在“它能做什么”，另一半在“它在哪儿会骗人”。以下风险按严重度排序。</p>
+  <table>
+    <thead><tr><th>风险</th><th>表现</th><th>严重度</th><th>缓解</th></tr></thead>
+    <tbody>
+      <tr><td>把解析曲线当 TCAD 结果</td><td>Ion/Ioff/Vth 被直接写进规格或 signoff 文档</td><td><span class="badge bad">高</span></td><td>界面/报告强制标注“非 PDE、未校准”；导出 JSON 带 model=analytic 标记</td></tr>
+      <tr><td>工艺步骤被当成 fab recipe</td><td>设备、温度、时间被直接用于实验</td><td><span class="badge bad">高</span></td><td>明确“概念 flow”；关键步骤需工艺整合签字；不输出 GDS/recipe</td></tr>
+      <tr><td>量子/自热只做一阶修正</td><td>GAA/FinFET 的 Vth/Ioff 偏差被低估或高估</td><td><span class="badge warn">中高</span></td><td>量子仅加一阶 E1 修正；自热未建模；GAA/先进节点降低保真度分</td></tr>
+      <tr><td>Ioff 模型下溢/失真</td><td>LDMOS 显示 &lt;0.01nA/µm，与真实漏电不符</td><td><span class="badge warn">中</span></td><td>显示为“&lt;0.01”而非 0；加入 GIDL/结漏模型前不作结论</td></tr>
+      <tr><td>1D 工艺近似</td><td>横向扩散、固溶度、剂量损失与真实 profile 不一致</td><td><span class="badge warn">中</span></td><td>1D 高斯注入+Arrhenius 展宽；active peak 截断会显式 warn；路线图接 PDE</td></tr>
+      <tr><td>输入缺失导致“看起来合理”</td><td>只给“7nm FinFET”也能生成完整剖面</td><td><span class="badge warn">中</span></td><td>输入完整度进入评分；关键目标缺失时置信度下降</td></tr>
+    </tbody>
+  </table>
+  <div class="callout red"><b>最危险的失败模式：</b>剖面太漂亮、曲线太顺滑，让人忘记它们来自解析式而不是硅。所有导出都带“concept / not calibrated”水印与免责声明。</div>
+  <h3>7.1 与真实 TCAD 的差距（诚实清单）</h3>
+  <div class="two-col">
+    <p><b>静电：</b>没有 2D/3D Poisson 求解；只有一阶量子限制修正，没有自洽薛定谔/能带变窄。</p>
+    <p><b>输运：</b>没有 drift-diffusion、能量平衡或 Monte Carlo；Ion 是速度饱和 + 串联电阻的紧凑近似。</p>
+    <p><b>工艺：</b>只有 1D 高斯注入 + Arrhenius 扩散展宽；没有扩散/氧化/刻蚀/沉积 PDE、横向扩散、应力/应变。</p>
+    <p><b>统计：</b>没有 RDF/LER/厚度变异；没有良率/可靠性；没有自热/热耦合。</p>
+    <p><b>校准：</b>没有 PDK 参数、没有 split 数据、没有硅数据；所有系数是经验值。</p>
+    <p><b>可制造性：</b>没有光刻/刻蚀/填充/ CMP 模型；没有 design rule / DFM 检查。</p>
+  </div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>10</span></div>
+</section>
+
+<!-- PAGE 11: POSITIONING -->
+<section class="page">
+  <div class="runhead"><span>08 / POSITIONING</span><span>VS. INDUSTRY & OPEN SOURCE</span></div>
+  <h2>08 · 与工业/开源工具的定位</h2>
+  <table>
+    <thead><tr><th>工具</th><th>抽象层</th><th>物理保真度</th><th>输入</th><th>输出</th><th>适合</th></tr></thead>
+    <tbody>
+      <tr><td><b>ProcessScope</b></td><td>器件/工艺概念</td><td>解析（低—中）</td><td>器件目标 / 自然语言</td><td>剖面、flow、解析曲线、评分</td><td>方案讨论、评审准备、TCAD 前端</td></tr>
+      <tr><td>DEVSIM</td><td>器件物理</td><td>有限体积 PDE（中—高）</td><td>网格、掺杂、材料、偏置</td><td>电势/载流子/IV</td><td>真实器件仿真、校准</td></tr>
+      <tr><td>Sentaurus</td><td>工艺+器件</td><td>工业级（高）</td><td>SDE/SProcess/SDevice 脚本</td><td>结构、profile、IV/CV</td><td>工业 signoff、校准</td></tr>
+      <tr><td>SkyWater PDK</td><td>工艺栈/设计</td><td>PDK（规则级）</td><td>设计规则/器件模型</td><td>DRC/LVS/模型</td><td>真实流片、开放 PDK</td></tr>
+      <tr><td>PyTaurus</td><td>自动化</td><td>取决于 Sentaurus</td><td>Python 脚本</td><td>Sentaurus 任务/结果</td><td>批量 TCAD 自动化</td></tr>
+    </tbody>
+  </table>
+  <div class="grid2">
+    <div class="card"><div class="label">POSITION</div><h4>“前端”而不是“替代品”</h4><p>ProcessScope 的速度来自解析近似；它的可信度来自把近似、假设和边界说清楚。真正的物理结论必须交给 DEVSIM/Sentaurus 并用硅数据校准。</p></div>
+    <div class="card"><div class="label">DIFFERENTIATOR</div><h4>可解释 + 可追溯 + 可评分</h4><p>多数 TCAD 工具输出曲线，但不解释“为什么是这个结构/flow”；本工具把设计理由、工艺步骤、检查项与可信度放在同一份结果里。</p></div>
+  </div>
+  <h3>8.1 什么时候该用它 / 不该用它</h3>
+  <div class="grid2">
+    <div class="card" style="border-left:3px solid var(--green)"><h4>适合</h4><ul><li>评审前快速生成 2–3 个器件/工艺方案。</li><li>检查目标是否自洽（Vth/Vdd/EOT/SS/Ioff）。</li><li>给 TCAD 工程师准备结构/掺杂/偏置的初始假设。</li><li>教学/面试/跨团队沟通。</li></ul></div>
+    <div class="card" style="border-left:3px solid var(--red)"><h4>不适合</h4><ul><li>流片签核、工艺窗口/良率承诺。</li><li>替代 Sentaurus/DEVSIM 的定量结果。</li><li>直接生成 fab recipe 或 GDS。</li><li>安全/可靠性/认证结论。</li></ul></div>
+  </div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>11</span></div>
+</section>
+
+<!-- PAGE 12: ROADMAP & CONCLUSION -->
+<section class="page">
+  <div class="runhead"><span>09 / ROADMAP</span><span>FROM CONCEPT TO CALIBRATED</span></div>
+  <h2>09 · 路线图：怎样从“概念级”走到“可校准”</h2>
+  <table>
+    <thead><tr><th>阶段</th><th>目标</th><th>关键工作</th><th>可信度提升</th></tr></thead>
+    <tbody>
+      <tr><td><b>P0 · 当前</b></td><td>1D 工艺剖面 + 工艺 flow + 解析曲线</td><td>4 器件模板、1D 注入/扩散、量子/串联电阻修正、检查项、评分、SVG/JSON/MD/HTML 导出</td><td>可讨论、可追溯</td></tr>
+      <tr><td><b>P1 · 前端</b></td><td>导出到 DEVSIM/Sentaurus</td><td>生成 DEVSIM 网格/掺杂/偏置脚本；统一 JSON schema；版本化模型</td><td>把解析假设变成可求解输入</td></tr>
+      <tr><td><b>P2 · 校准</b></td><td>与 TCAD/硅数据对齐</td><td>split 数据、参数提取、误差预算、灵敏度分析；自洽量子/自热/GIDL</td><td>从“趋势”到“定量”</td></tr>
+      <tr><td><b>P3 · 扩展</b></td><td>更多器件/工艺</td><td>BJT、HEMT、图像传感器、MRAM、3D 集成；工艺 PDE（扩散/氧化）</td><td>覆盖更多真实场景</td></tr>
+    </tbody>
+  </table>
+  <h3>9.1 近期最值得做的三件事</h3>
+  <div class="grid3">
+    <div class="card"><div class="label">01</div><h4>DEVSIM 导出</h4><p>先生成 1D/2D 网格与掺杂，跑通 Poisson，再逐步加 drift-diffusion；这是最低成本的“真实物理”闭环。</p></div>
+    <div class="card"><div class="label">02</div><h4>目标自洽检查</h4><p>把 Vth/Ioff/SS/EOT 的热力学/静电约束显式化；目标冲突时拒绝给高置信度。</p></div>
+    <div class="card"><div class="label">03</div><h4>工艺专家评审</h4><p>请工艺整合/器件工程师逐条审 4 个模板的步骤顺序与关键参数；把评审记录纳入版本。</p></div>
+  </div>
+  <h2 style="margin-top:7mm">10 · 结论</h2>
+  <p class="lead">ProcessScope 是一个<b>诚实的工艺端概念工具</b>：它能把器件目标变成可读的剖面、可检查的工艺步骤和可解释的解析曲线；但它不是 TCAD，也不是工艺 recipe。</p>
+  <p>如果用它来做方案讨论、评审准备、TCAD 前端和教学，它是<b>有条件可信</b>的；如果用它来做流片签核、良率承诺或替代 Sentaurus，它是<b>不可信</b>的。这个边界不是产品的缺陷，而是当前证据层级的真实反映。</p>
+  <div class="callout teal"><b>建议的采用方式：</b>把 ProcessScope 的输出当作“待验证假设包”，而不是“结论”。每一个进入项目的数字，都应在 DEVSIM/Sentaurus 或硅数据上闭环；每一个工艺步骤，都应由工艺整合工程师签字。</div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>12</span></div>
+</section>
+
+<!-- PAGE 13: REFERENCES -->
+<section class="page">
+  <div class="runhead"><span>11 / REFERENCES</span><span>GITHUB & METHODS</span></div>
+  <h2>11 · 参考资料</h2>
+  <p class="small">GitHub Stars / License 为 2026-12-07 通过 GitHub API 检索；Stars 不代表质量、物理正确性或可制造性。许可证以仓库为准，使用前需单独核对。</p>
+  <ol class="refs">
+    <li><b>DEVSIM</b> — TCAD Semiconductor Device Simulator. <a href="https://github.com/devsim/devsim">github.com/devsim/devsim</a> · 332 stars · Apache-2.0. 有限体积 PDE 求解器，Python 脚本化。<span class="mono">[1]</span></li>
+    <li><b>SkyWater PDK</b> — Open source process design kit for SkyWater 130nm. <a href="https://github.com/google/skywater-pdk">github.com/google/skywater-pdk</a> · 3828 stars · Apache-2.0.<span class="mono">[2]</span></li>
+    <li><b>PyTaurus</b> — Python wrapper for Sentaurus TCAD. <a href="https://github.com/thomashirtz/pytaurus">github.com/thomashirtz/pytaurus</a> · 72 stars · Apache-2.0.<span class="mono">[3]</span></li>
+    <li><b>devphys</b> — Open-source TCAD for Sky130 calibrated 300–77K. <a href="https://github.com/joaln27/devphys">github.com/joaln27/devphys</a> · 6 stars · Apache-2.0.<span class="mono">[4]</span></li>
+    <li><b>FerroX</b> — 3D phase-field simulation for ferroelectric devices. <a href="https://github.com/AMReX-Microelectronics/FerroX">github.com/AMReX-Microelectronics/FerroX</a> · 41 stars · Other.<span class="mono">[5]</span></li>
+    <li><b>Semiconductor Device Modeling</b> — MOSFET IV, PN drift-diffusion, CV in Python. <a href="https://github.com/LaelaZorana/semiconductor-device-modeling">github.com/LaelaZorana/semiconductor-device-modeling</a> · 0 stars · MIT.<span class="mono">[6]</span></li>
+    <li><b>半导体器件虚拟仿真实验平台</b> — PN/BJT/MOSCAP/能带/迁移率教学模块. <a href="https://github.com/samaLin/Semiconductor-Device-Virtual-Simulation-Experiment-Platform">github.com/samaLin/Semiconductor-Device-Virtual-Simulation-Experiment-Platform</a> · 4 stars · No license declared.<span class="mono">[7]</span></li>
+    <li><b>FoMpy</b> — Figure-of-merit extraction for semiconductor device simulations. <a href="https://github.com/gabrielesp/FoMpy">github.com/gabrielesp/FoMpy</a> · 3 stars · GPL-3.0.<span class="mono">[8]</span></li>
+  </ol>
+  <h3>方法与实现</h3>
+  <ul class="small">
+    <li>ProcessScope v1.2.0：本地静态 Web 应用；`process-scope/`；测试 `node tests/engine.test.js`；评估 `node tests/eval.js`。</li>
+    <li>模型：解析 Cox/Vth/SS/DIBL/Ion/Ioff/Ron；掺杂剖面按目标结深反推；工艺步骤来自 4 个器件模板。</li>
+    <li>评估：4 个 curated 案例 + 2 个压力案例；22 个单元/回归测试；结果 JSON 存于 `reports/process/eval-results.json`。</li>
+    <li>本报告中的所有截图来自本地运行版本；日期 2026-12-07。</li>
+  </ul>
+  <div class="callout"><b>引用说明：</b>引用这些项目不代表我们复制了其代码或模型；我们只借鉴了分层、接口与验证思路。DEVSIM/Sentaurus 的物理模型与数值方法与本工具不同。</div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>13</span></div>
+</section>
+
+<!-- PAGE 14: APPENDIX -->
+<section class="page">
+  <div class="runhead"><span>APPENDIX</span><span>FORMULAS / CASES / GLOSSARY</span></div>
+  <h2>附录 A · 公式与边界</h2>
+  <table>
+    <thead><tr><th>量</th><th>公式 / 取值</th><th>备注</th></tr></thead>
+    <tbody>
+      <tr><td>φF</td><td class="mono">φF = (kT/q)·ln(Na/ni)</td><td>体费米势；ni 随温度修正。</td></tr>
+      <tr><td>Cox</td><td class="mono">Cox = εox/EOT</td><td>EOT 为等效氧化层厚度。</td></tr>
+      <tr><td>Vth</td><td class="mono">Vth = Vfb + 2φF + γ√(2φF) + ΔVth,q</td><td>目标 Vth 反推 Φm；ΔVth,q = 0.5·E1，E1 ≈ 1.98/tbody² eV。</td></tr>
+      <tr><td>SS</td><td class="mono">SS = 60·(1 + Cd/Cox)·geom·(T/300)</td><td>下限随 T 缩放；LDMOS 允许到 120。</td></tr>
+      <tr><td>DIBL</td><td class="mono">100·exp(−Lg/(2λ))</td><td>λ 由 EOT 与体厚估算。</td></tr>
+      <tr><td>Ion</td><td class="mono">Ion0=0.22·Weff·vsat·Cox·(Vdd−Vth); Ion=Ion0/(1+Ion0·Rs/Vov)</td><td>Weff：Planar 1.0 / FinFET 1.9 / GAA 1.6；Rs 见前表。</td></tr>
+      <tr><td>Ioff</td><td class="mono">1nA·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)·e^((T−300)/70)</td><td>未含 GIDL/BTBT；低温/高场需校准。</td></tr>
+      <tr><td>Profile</td><td class="mono">N(x)=Np·exp(−(x−Rp)²/2σ²); σ²=ΔRp²+2Dt</td><td>1D 注入 + 退火扩散；无横向扩散/固溶度。</td></tr>
+      <tr><td>Ron</td><td class="mono">0.07·Ldrift/(qμNd·tdrift)</td><td>LDMOS 漂移区；经验系数。</td></tr>
+    </tbody>
+  </table>
+  <h2>附录 B · 案例输入</h2>
+  <div class="two-col">
+    <p><b>Planar 40nm：</b>低功耗 MCU，Vdd 1.1V，Vth 0.35V，EOT 1.2nm，Lg 40nm，Ion 450µA/µm，Ioff 1nA/µm。</p>
+    <p><b>FinFET 7nm：</b>高性能 CPU，Vdd 0.75V，Vth 0.25V，EOT 0.9nm，Lg 7nm，Fin 6nm，Ion 900µA/µm，Ioff 10nA/µm。</p>
+    <p><b>GAA 3nm：</b>Vdd 0.7V，Vth 0.2V，EOT 0.8nm，Lg 12nm，3 层 nanosheet，sheet 20nm，片厚 5nm。</p>
+    <p><b>LDMOS 180nm：</b>Vth 1.5V，BV 60V，Ron 500mΩ·mm²，EOT 20nm，厚栅氧，STI/场氧。</p>
+  </div>
+  <h2>附录 C · 术语</h2>
+  <p class="small"><b>TCAD：</b>Technology Computer-Aided Design，工艺/器件计算机辅助设计。<b>EOT：</b>等效氧化层厚度。<b>SS：</b>亚阈值摆幅。<b>DIBL：</b>漏致势垒降低。<b>RMG：</b>Replacement Metal Gate。<b>GAA：</b>Gate-All-Around。<b>LDMOS：</b>Lateral Double-diffused MOS。<b>PDK：</b>Process Design Kit。<b>FoM：</b>Figure of Merit。</p>
+  <div class="callout red"><b>最终声明：</b>本报告与 ProcessScope 均为概念级工作。所有器件结构、工艺步骤、曲线、指标与评分必须由目标工艺/器件专家复核，并用独立 TCAD 或硅数据校准后，才可用于工程决策。</div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>14</span></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ProcessScope：从器件指标到可解释的工艺剖面、工艺流程与 TCAD-lite 电学曲线。">
+  <title>ProcessScope · 从器件指标到工艺剖面</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="page-noise" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="ProcessScope 首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-word">ProcessScope<em>工艺镜 / TCAD-LITE</em></span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#workbench">工作台</a>
+      <button type="button" data-jump-tab="process">工艺流程</button>
+      <button type="button" data-jump-tab="curves">电学特性</button>
+      <button type="button" data-jump-tab="credibility">可信性</button>
+      <button type="button" data-jump-tab="references">GitHub 参考</button>
+    </nav>
+    <a class="report-link" href="../reports/ProcessScope-Credibility-Report.pdf" target="_blank" rel="noopener">可信性报告 <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> DEVICE → PROCESS → CURVES · v1.0</div>
+        <h1>把器件指标，<br><span>翻译成可制造的工艺剖面。</span></h1>
+        <p class="hero-lead">输入 Vth、Ion、Ioff、EOT、Lg 或 BV，得到二维器件剖面、工艺步骤、掺杂/IV/C-V 曲线，以及一份带明确边界的可信性评估。它是概念级 TCAD-lite，不替代 Sentaurus/DEVSIM。</p>
+        <div class="hero-tags">
+          <span>2D 剖面</span>
+          <span>工艺 flow</span>
+          <span>解析电学</span>
+          <span>校准边界</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn-ghost" href="#workbench">开始仿真 <span>↓</span></a>
+          <button class="btn-text" type="button" id="loadDemo">载入示例</button>
+        </div>
+      </div>
+      <aside class="hero-specimen" aria-label="器件剖面示意">
+        <div class="specimen-head"><span>DEVICE SPECIMEN</span><span>CONCEPT / NOT CALIBRATED</span></div>
+        <svg class="die-art" viewBox="0 0 420 320" role="img" aria-label="FinFET 剖面示意">
+          <defs>
+            <pattern id="procGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f7f4ec" stroke-width="0.5" opacity="0.12"/>
+            </pattern>
+            <linearGradient id="procBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#17342c"/><stop offset="1" stop-color="#0e1d19"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="18" width="384" height="284" rx="20" fill="url(#procBg)" stroke="#38554a"/>
+          <rect x="34" y="34" width="352" height="252" rx="12" fill="url(#procGrid)" stroke="#f7f4ec" stroke-opacity="0.16"/>
+          <g font-family="Consolas, monospace" font-size="8" fill="#f7f4ec" opacity="0.62">
+            <text x="48" y="54">DEVICE CROSS-SECTION / EXAMPLE</text>
+            <text x="292" y="54">N.T.S.</text>
+          </g>
+          <rect x="52" y="238" width="316" height="34" fill="#d9c7a3"/>
+          <rect x="52" y="220" width="316" height="18" fill="#cfe3f2"/>
+          <rect x="174" y="124" width="72" height="98" fill="#d9c7a3"/>
+          <rect x="166" y="114" width="88" height="14" fill="#d8c7ef"/>
+          <rect x="166" y="98" width="88" height="16" fill="#7d8794"/>
+          <rect x="152" y="132" width="14" height="80" fill="#b9c4cc"/>
+          <rect x="254" y="132" width="14" height="80" fill="#b9c4cc"/>
+          <rect x="84" y="186" width="70" height="34" fill="#c7b18a"/>
+          <rect x="266" y="186" width="70" height="34" fill="#c7b18a"/>
+          <rect x="96" y="168" width="26" height="20" fill="#5d6670"/>
+          <rect x="298" y="168" width="26" height="20" fill="#5d6670"/>
+          <g font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="9" fill="#fff8ee">
+            <text x="166" y="92">TiN / HfO₂</text>
+            <text x="166" y="242">p-Si substrate</text>
+            <text x="84" y="180">SiGe:B epi</text>
+            <text x="266" y="180">Si:P epi</text>
+            <text x="284" y="136">Spacer</text>
+          </g>
+          <g stroke="#e4572e" stroke-width="1.2" fill="none">
+            <path d="M174 264 H246" marker-start="url(#arrL)" marker-end="url(#arrR)"/>
+            <path d="M332 124 V222" marker-start="url(#arrUp)" marker-end="url(#arrDown)"/>
+          </g>
+          <g font-family="Consolas, monospace" font-size="7.5" fill="#e9a68d">
+            <text x="178" y="278">Wfin / Lg</text>
+            <text x="338" y="178">Hfin</text>
+          </g>
+          <defs>
+            <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#e4572e"/></marker>
+            <marker id="arrL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="#e4572e"/></marker>
+            <marker id="arrUp" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 10 L5 0 L10 10z" fill="#e4572e"/></marker>
+            <marker id="arrDown" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L5 10 L10 0z" fill="#e4572e"/></marker>
+          </defs>
+        </svg>
+        <div class="specimen-foot"><span><b id="heroSteps">11</b> process steps</span><span><b id="heroMasks">7</b> masks</span><span><b id="heroScore">67</b> / 100</span></div>
+      </aside>
+    </section>
+
+    <section class="workspace" id="workbench">
+      <aside class="input-panel">
+        <div class="panel-kicker">01 / DEVICE INPUT</div>
+        <div class="input-heading"><h2>器件目标</h2><span class="local-pill">本地运行</span></div>
+        <p class="hint">写清器件类型、节点、Vth/Ion/Ioff/EOT/BV 等目标。量化目标越完整，曲线越可解释。</p>
+
+        <div class="preset-label">示例场景</div>
+        <div class="preset-row" id="presets" role="list"></div>
+
+        <label class="field-label" for="requirements">器件 / 功能描述</label>
+        <div class="textarea-wrap">
+          <textarea id="requirements" rows="9" spellcheck="false" placeholder="例如：7nm FinFET，Vdd 0.75V，Vth 0.25V，Ion 900 µA/µm，Ioff 10 nA/µm，EOT 0.9nm，Lg 7nm……"></textarea>
+          <div class="textarea-foot"><span id="charCount">0 字</span><span id="deviceHint">等待识别</span></div>
+        </div>
+
+        <div class="mode-grid">
+          <label>器件类型
+            <select id="deviceSelect">
+              <option value="auto">自动识别</option>
+              <option value="planar">平面 MOSFET</option>
+              <option value="finfet">FinFET</option>
+              <option value="gaa">GAA 纳米片</option>
+              <option value="ldmos">LDMOS 功率</option>
+            </select>
+          </label>
+          <label>技术节点
+            <select id="nodeSelect"><option value="">自动 / 文本</option></select>
+          </label>
+          <label>栅介质
+            <select id="gateSelect">
+              <option value="auto">自动 / 文本</option>
+              <option value="SiO2">SiO₂</option>
+              <option value="SiON">SiON</option>
+              <option value="HfO2">HfO₂</option>
+              <option value="Al2O3">Al₂O₃</option>
+            </select>
+          </label>
+          <label>温度 (K)
+            <input id="tempInput" type="text" inputmode="decimal" placeholder="300">
+          </label>
+        </div>
+
+        <details class="constraints" open>
+          <summary>量化目标 <span>可覆盖文本</span></summary>
+          <div class="constraint-grid">
+            <label>Vdd (V)<input id="vddInput" type="text" inputmode="decimal" placeholder="0.75"></label>
+            <label>Vth (V)<input id="vthInput" type="text" inputmode="decimal" placeholder="0.25"></label>
+            <label>EOT (nm)<input id="eotInput" type="text" inputmode="decimal" placeholder="0.9"></label>
+            <label>Lg (nm)<input id="lgInput" type="text" inputmode="decimal" placeholder="7"></label>
+            <label>Ion (µA/µm)<input id="ionInput" type="text" inputmode="decimal" placeholder="900"></label>
+            <label>Ioff (nA/µm)<input id="ioffInput" type="text" inputmode="decimal" placeholder="10"></label>
+            <label>BV (V)<input id="bvInput" type="text" inputmode="decimal" placeholder="60"></label>
+            <label>Ron (mΩ·mm²)<input id="ronInput" type="text" inputmode="decimal" placeholder="500"></label>
+          </div>
+        </details>
+
+        <button class="btn-primary" id="generateBtn" type="button"><span class="btn-label">生成器件与工艺</span><span class="btn-arrow">→</span></button>
+        <div class="input-note"><span class="dot"></span> 解析模型 + 工艺知识库 · 输入不上传 · 结果可导出</div>
+        <div class="input-insight">
+          <div><span>识别器件</span><strong id="inputDevice">—</strong></div>
+          <div><span>解析目标</span><strong id="inputTargets">—</strong></div>
+        </div>
+      </aside>
+
+      <section class="output-panel" id="output" aria-live="polite">
+        <div class="output-head">
+          <div class="output-title-wrap">
+            <div class="panel-kicker">02 / DEVICE + PROCESS DRAFT</div>
+            <div class="title-line"><h2 id="resultTitle">正在载入示例…</h2><span class="confidence-badge" id="confidenceBadge">—</span></div>
+            <p id="resultSummary">用解析模型把器件目标映射到剖面、工艺流程与电学曲线。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn-small" type="button" id="exportMd">导出 .md</button>
+            <button class="btn-small" type="button" id="exportJson">JSON</button>
+            <button class="btn-small dark" type="button" id="exportHtml">导出报告</button>
+          </div>
+        </div>
+
+        <div class="badge-row">
+          <span class="mini-badge" id="deviceBadge">—</span>
+          <span class="mini-badge subtle" id="nodeBadge">—</span>
+          <span class="mini-badge subtle" id="gateBadge">—</span>
+          <span class="mini-badge subtle" id="scopeBadge">TCAD-lite / 非签核</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><span class="kpi-label">Vth</span><strong id="kpiVth">—</strong><small>V · target</small></div>
+          <div class="kpi"><span class="kpi-label">Ion</span><strong id="kpiIon">—</strong><small>µA/µm</small></div>
+          <div class="kpi"><span class="kpi-label">Ioff</span><strong id="kpiIoff">—</strong><small>nA/µm</small></div>
+          <div class="kpi"><span class="kpi-label">EOT</span><strong id="kpiEot">—</strong><small>nm · Cox</small></div>
+          <div class="kpi"><span class="kpi-label">工艺</span><strong id="kpiSteps">—</strong><small>steps</small></div>
+          <div class="kpi kpi-score"><span class="kpi-label">可信度</span><strong id="kpiScore">—</strong><small id="kpiGrade">/ 100</small></div>
+        </div>
+
+        <div class="confidence-strip"><div class="confidence-track"><span id="confidenceFill"></span></div><div class="confidence-caption" id="confidenceCaption">模型保真度 / 输入完整度 / 校准证据</div></div>
+
+        <div class="tabs" role="tablist" aria-label="结果视图">
+          <button class="tab active" type="button" role="tab" data-tab="cross" aria-selected="true">器件剖面</button>
+          <button class="tab" type="button" role="tab" data-tab="process" aria-selected="false">工艺流程</button>
+          <button class="tab" type="button" role="tab" data-tab="curves" aria-selected="false">电学特性</button>
+          <button class="tab" type="button" role="tab" data-tab="explain" aria-selected="false">设计解释</button>
+          <button class="tab" type="button" role="tab" data-tab="credibility" aria-selected="false">可信性</button>
+          <button class="tab" type="button" role="tab" data-tab="references" aria-selected="false">GitHub 参考</button>
+        </div>
+
+        <div class="tab-panels">
+          <section class="tab-panel active" id="panel-cross" data-panel="cross" role="tabpanel">
+            <div class="section-head">
+              <div><div class="panel-kicker">CROSS-SECTION</div><h3>器件长什么样？</h3></div>
+              <p>二维概念剖面：层、材料、掺杂区、栅堆叠与关键尺寸。纵向放大，非按比例。</p>
+            </div>
+            <div class="diagram-card" id="diagramCard">
+              <div class="diagram-toolbar">
+                <div class="legend" id="layerLegend"></div>
+                <div class="diagram-actions">
+                  <button class="icon-btn" type="button" id="zoomOut" aria-label="缩小">−</button><span class="zoom-value" id="zoomValue">100%</span><button class="icon-btn" type="button" id="zoomIn" aria-label="放大">+</button>
+                  <button class="tool-btn" type="button" id="fitBtn">适应</button>
+                  <button class="tool-btn" type="button" id="downloadSvg">SVG</button>
+                  <button class="tool-btn" type="button" id="downloadPng">PNG</button>
+                  <button class="tool-btn" type="button" id="fullscreenBtn">全屏</button>
+                </div>
+              </div>
+              <div class="svg-wrap" id="svgWrap"><svg id="crossSvg" role="img" aria-label="器件剖面图"></svg></div>
+              <div class="diagram-foot">
+                <div class="read-guide"><span><b>读图</b> 颜色 = 材料/掺杂区；橙色标注 = 关键尺寸；点击层查看材料与工艺说明。</span><span>尺寸为目标值/反推值，不是版图或 SEM 测量。</span></div>
+                <div class="diagram-note" id="crossNote">—</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="tab-panel" id="panel-process" data-panel="process" role="tabpanel" hidden>
+            <div class="section-head">
+              <div><div class="panel-kicker">PROCESS FLOW</div><h3>怎么造出来？</h3></div>
+              <p>按前道/后道分组的概念工艺路线；每一步给出设备、参数、目的与控制点。</p>
+            </div>
+            <div class="process-summary" id="processSummary"></div>
+            <div class="process-flow" id="processFlow"></div>
+            <div class="callout warn"><b>边界：</b> 这是概念 flow，不是特定代工厂 recipe；热预算、掩膜数与设备选择需与 PDK/工艺整合团队复核。</div>
+          </section>
+
+          <section class="tab-panel" id="panel-curves" data-panel="curves" role="tabpanel" hidden>
+            <div class="section-head">
+              <div><div class="panel-kicker">ANALYTIC DEVICE PHYSICS</div><h3>曲线说明了什么？</h3></div>
+              <p>解析模型输出，用于趋势与量级比较；不是 drift-diffusion 求解结果。</p>
+            </div>
+            <div class="chart-grid" id="chartGrid"></div>
+            <div class="metrics-grid" id="metricsGrid"></div>
+            <div class="callout"><b>模型：</b> 速度饱和 Ion、亚阈值指数 Ioff、体效应/功函数 Vth、自然长度 DIBL；未包含量子限制、自热、界面态与统计变异。</div>
+          </section>
+
+          <section class="tab-panel" id="panel-explain" data-panel="explain" role="tabpanel" hidden>
+            <div class="section-head">
+              <div><div class="panel-kicker">DESIGN RATIONALE</div><h3>为什么是这个器件与工艺？</h3></div>
+              <p>每个选择给出理由、替代方案与需求依据；不是一组没有出处的层。</p>
+            </div>
+            <div class="decision-grid" id="decisionGrid"></div>
+            <div class="spec-grid two">
+              <article class="spec-card"><div class="spec-card-head"><span>解析方程</span><span>EQ</span></div><div class="equation-list" id="equationList"></div></article>
+              <article class="spec-card"><div class="spec-card-head"><span>关键假设</span><span>ASSUMPTIONS</span></div><ul class="plain-list" id="assumptionList"></ul></article>
+            </div>
+            <article class="spec-card full-card"><div class="spec-card-head"><span>局部灵敏度（解析模型）</span><span>SENSITIVITY</span></div><div class="table-wrap compact" id="sensitivityTable"></div></article>
+            <div class="callout"><b>可追溯：</b> 每条功能/约束需求都映射到器件、栅堆叠、工艺或模型；未映射项会显式标出。</div>
+          </section>
+
+          <section class="tab-panel" id="panel-credibility" data-panel="credibility" role="tabpanel" hidden>
+            <div class="section-head">
+              <div><div class="panel-kicker">CREDIBILITY / BOUNDARIES</div><h3>这份工艺草案有多可信？</h3></div>
+              <p>评分衡量输入、内部一致性与校准证据，不代表预测精度或流片成功率。</p>
+            </div>
+            <div class="credibility-layout">
+              <article class="score-card"><div class="score-ring" id="scoreRing"><div><strong id="scoreValue">—</strong><span id="scoreGrade">—</span></div></div><p id="scoreLabel">—</p><p class="score-statement" id="scoreStatement">—</p><div class="risk-note" id="riskNote" hidden></div></article>
+              <article class="spec-card"><div class="spec-card-head"><span>评分维度</span><span>0–100</span></div><div class="dimension-list" id="dimensionList"></div></article>
+            </div>
+            <div class="cred-grid">
+              <article class="spec-card"><div class="spec-card-head"><span>一致性检查</span><span id="checkSummary">—</span></div><div class="check-list" id="checkList"></div></article>
+              <article class="spec-card"><div class="spec-card-head"><span>能力边界</span><span>SCOPE</span></div><div class="scope-matrix"><div class="scope-row yes"><span>✓</span><p>概念剖面、工艺步骤、解析 IV/C-V、评审准备</p></div><div class="scope-row yes"><span>✓</span><p>目标 Vth 反推功函数、EOT/热预算/结深一致性检查</p></div><div class="scope-row no"><span>×</span><p>Sentaurus/DEVSIM 级 PDE 求解与校准</p></div><div class="scope-row no"><span>×</span><p>可制造 recipe、PDK 规则、良率/可靠性签核</p></div></div></article>
+            </div>
+            <div class="cred-grid two"><article class="spec-card"><div class="spec-card-head"><span>开放问题</span><span>OPEN QUESTIONS</span></div><ul class="plain-list" id="questionList"></ul></article><article class="spec-card"><div class="spec-card-head"><span>需求追溯</span><span>TRACE</span></div><div class="trace-list" id="traceList"></div></article></div>
+            <div class="report-cta"><div><b>需要完整方法与验证报告？</b><span>包含 GitHub TCAD 项目扫描、模型公式、测试结果、局限与路线图。</span></div><a class="btn-ghost dark" href="../reports/ProcessScope-Credibility-Report.pdf" target="_blank" rel="noopener">打开 PDF 报告 ↗</a></div>
+          </section>
+
+          <section class="tab-panel" id="panel-references" data-panel="references" role="tabpanel" hidden>
+            <div class="section-head">
+              <div><div class="panel-kicker">PRIOR ART / GITHUB</div><h3>站在哪些项目旁边？</h3></div>
+              <p>这些项目覆盖开放 TCAD 求解器、真实 PDK、Sentaurus 自动化与器件解析模型；我们借用分层与验证方法，不复刻商业物理模型。</p>
+            </div>
+            <div class="ref-intro" id="refIntro"></div>
+            <div class="reference-grid" id="referenceGrid"></div>
+            <div class="callout"><b>Stars 说明：</b> 数据来自 GitHub API，检索日期 2026-12-07；Stars 不代表物理正确性或可制造性。许可证以仓库为准。</div>
+          </section>
+        </div>
+      </section>
+    </section>
+
+    <section class="method-strip">
+      <div><div class="panel-kicker">WHY TCAD-LITE</div><h2>先让指标、剖面与工艺假设对齐，再交给真正的 TCAD。</h2></div>
+      <div class="method-grid">
+        <div class="method-step"><span>01</span><h4>解析</h4><p>器件类型、节点、Vth/Ion/Ioff/EOT/BV 与工艺关键词。</p></div>
+        <div class="method-step"><span>02</span><h4>映射</h4><p>器件架构 + 栅堆叠 + 工艺模板，生成层/步骤/剖面。</p></div>
+        <div class="method-step"><span>03</span><h4>解析模型</h4><p>体效应、亚阈值、DIBL、速度饱和；输出 IV/C-V 与 FoM。</p></div>
+        <div class="method-step"><span>04</span><h4>校准</h4><p>把剖面/掺杂/偏置导出给 DEVSIM/Sentaurus，用硅数据闭环。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>ProcessScope / 工艺镜</span></div><p>从器件指标到可解释的工艺剖面。 <span>v1.0 · 2026-12</span></p><a href="#workbench">回到工作台 ↑</a></footer>
+
+  <div class="block-sheet" id="layerSheet" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <aside class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <button class="sheet-close" type="button" data-close-sheet aria-label="关闭">×</button>
+      <div class="panel-kicker" id="sheetKicker">LAYER</div>
+      <h2 id="sheetTitle">—</h2>
+      <p class="sheet-sub" id="sheetSub">—</p>
+      <div class="sheet-body" id="sheetBody"></div>
+    </aside>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/process-data.js"></script>
+  <script src="assets/process-engine.js"></script>
+  <script src="assets/process-examples.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-07T10:06:39.421Z",
+  "engineVersion": "1.0.0",
+  "githubStarsCheckedAt": "2026-12-07",
+  "cases": [
+    {
+      "id": "lp-mcu",
+      "title": "40nm 平面 MOSFET · 低功耗逻辑 / MCU",
+      "deviceExpected": "planar",
+      "deviceActual": "planar",
+      "deviceOk": true,
+      "nodeExpected": "40nm",
+      "nodeActual": "40nm",
+      "nodeOk": true,
+      "requirements": 4,
+      "coverage": 1,
+      "layers": 13,
+      "expectedLayersMissing": [],
+      "layerRecall": 1,
+      "steps": 15,
+      "masks": 8,
+      "checkPass": 12,
+      "checkWarn": 4,
+      "checkFail": 0,
+      "confidence": 70,
+      "grade": "B",
+      "metrics": {
+        "vth": 0.35,
+        "ion": 450,
+        "ioff": 1,
+        "eot": 1.2,
+        "ss": 64.4,
+        "dibl": 11.8,
+        "phiM": 4.37,
+        "bv": null,
+        "ron": null
+      },
+      "curvesOk": true
+    },
+    {
+      "id": "hp-cpu",
+      "title": "7nm FinFET 鳍式场效应晶体管 · 高性能逻辑 / CPU",
+      "deviceExpected": "finfet",
+      "deviceActual": "finfet",
+      "deviceOk": true,
+      "nodeExpected": "7nm",
+      "nodeActual": "7nm",
+      "nodeOk": true,
+      "requirements": 4,
+      "coverage": 1,
+      "layers": 15,
+      "expectedLayersMissing": [],
+      "layerRecall": 1,
+      "steps": 11,
+      "masks": 7,
+      "checkPass": 12,
+      "checkWarn": 4,
+      "checkFail": 0,
+      "confidence": 65,
+      "grade": "B",
+      "metrics": {
+        "vth": 0.25,
+        "ion": 900,
+        "ioff": 10,
+        "eot": 0.9,
+        "ss": 60,
+        "dibl": 29.2,
+        "phiM": 4.24,
+        "bv": null,
+        "ron": null
+      },
+      "curvesOk": true
+    },
+    {
+      "id": "gaa-3nm",
+      "title": "12nm GAA 纳米片晶体管 · 高性能逻辑 / CPU",
+      "deviceExpected": "gaa",
+      "deviceActual": "gaa",
+      "deviceOk": true,
+      "nodeExpected": "3nm",
+      "nodeActual": "3nm",
+      "nodeOk": true,
+      "requirements": 4,
+      "coverage": 1,
+      "layers": 15,
+      "expectedLayersMissing": [],
+      "layerRecall": 1,
+      "steps": 11,
+      "masks": 5,
+      "checkPass": 12,
+      "checkWarn": 2,
+      "checkFail": 0,
+      "confidence": 55,
+      "grade": "C",
+      "metrics": {
+        "vth": 0.2,
+        "ion": 767.1,
+        "ioff": 58.532,
+        "eot": 0.8,
+        "ss": 60,
+        "dibl": 8.6,
+        "phiM": 4.23,
+        "bv": null,
+        "ron": null
+      },
+      "curvesOk": true
+    },
+    {
+      "id": "ldmos-60v",
+      "title": "180nm LDMOS 功率器件 · 功率 / 电源管理",
+      "deviceExpected": "ldmos",
+      "deviceActual": "ldmos",
+      "deviceOk": true,
+      "nodeExpected": "180nm",
+      "nodeActual": "180nm",
+      "nodeOk": true,
+      "requirements": 4,
+      "coverage": 1,
+      "layers": 13,
+      "expectedLayersMissing": [],
+      "layerRecall": 1,
+      "steps": 9,
+      "masks": 7,
+      "checkPass": 14,
+      "checkWarn": 1,
+      "checkFail": 0,
+      "confidence": 63,
+      "grade": "C",
+      "metrics": {
+        "vth": 1.5,
+        "ion": 304.8,
+        "ioff": 0,
+        "eot": 20,
+        "ss": 94.7,
+        "dibl": 19.9,
+        "phiM": 4.73,
+        "bv": 60,
+        "ron": 655.4
+      },
+      "curvesOk": true
+    }
+  ],
+  "summary": {
+    "caseCount": 4,
+    "deviceAccuracy": {
+      "hit": 4,
+      "total": 4,
+      "value": 1
+    },
+    "nodeAccuracy": {
+      "hit": 4,
+      "total": 4,
+      "value": 1
+    },
+    "expectedLayerRecall": {
+      "hit": 24,
+      "total": 24,
+      "value": 1
+    },
+    "averageConfidence": 63.3,
+    "checks": {
+      "pass": 50,
+      "warn": 11,
+      "fail": 0
+    },
+    "curvesFinite": true,
+    "stressCases": [
+      {
+        "id": "planar-at-7nm",
+        "note": "工艺路线与节点不匹配，应触发归一与警告。",
+        "device": "planar",
+        "node": "28nm",
+        "nodeAdjusted": true,
+        "confidence": 40,
+        "checks": {
+          "pass": 9,
+          "fail": 4,
+          "warn": 2
+        }
+      },
+      {
+        "id": "ldmos-at-5v",
+        "note": "低 BV 功率器件，检查 BV/Ron 与热预算。",
+        "device": "ldmos",
+        "node": "180nm",
+        "nodeAdjusted": false,
+        "confidence": 55,
+        "checks": {
+          "pass": 12,
+          "fail": 1,
+          "warn": 2
+        }
+      }
+    ],
+    "notes": [
+      "Layer recall checks expected schematic layers, not manufacturing correctness.",
+      "Confidence is a process-quality score for a concept-level analytic model, not a silicon prediction.",
+      "Curves are analytic (not drift-diffusion) and are not calibrated to a PDK.",
+      "Stress cases are deliberately out-of-range and are expected to lower confidence."
+    ]
+  }
+}
