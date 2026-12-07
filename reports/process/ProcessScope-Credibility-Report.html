@@ -121,7 +121,7 @@
 <!-- COVER -->
 <section class="page cover">
   <div class="big-mark"><i></i><i></i><i></i><i></i></div>
-  <div class="kicker">PROCESSSCOPE / CREDIBILITY ANALYSIS · MODEL v1.2</div>
+  <div class="kicker">PROCESSSCOPE / CREDIBILITY ANALYSIS · MODEL v1.3</div>
   <h1>工艺端仿真工具的<br><em>可信性分析</em></h1>
   <p class="sub">从器件目标到工艺剖面：一个可解释的 TCAD-lite 工作台。它做什么、凭什么可信、在哪里必须停下来。</p>
   <div class="tags"><span>器件 / TCAD</span><span>2D 剖面</span><span>工艺 flow</span><span>解析 IV / C-V</span><span>校准边界</span></div>
@@ -131,7 +131,7 @@
     <div><b>可做 TCAD 前端</b><span>导出假设，交给 DEVSIM</span></div>
   </div>
   <div class="cover-figure"><img src="fig-cross-finfet.png" alt="FinFET concept cross-section"><span>CONCEPT CROSS-SECTION / FINFET / NOT TO SCALE</span></div>
-  <div class="disclaimer">本报告评估的是 ProcessScope v1.2.0 的方法与证据链，不是对任何具体工艺、器件或产品的性能背书。所有 PPA、IV、BV、Ron 与剖面尺寸均为概念级/解析级结果。</div>
+  <div class="disclaimer">本报告评估的是 ProcessScope v1.3.0 的方法与证据链，不是对任何具体工艺、器件或产品的性能背书。所有 PPA、IV、BV、Ron 与剖面尺寸均为概念级/解析级结果。</div>
   <div class="meta"><span>独立分析 · 2026-12-07</span><span>Scope: device / process concept · GitHub checked 2026-12-07</span><span>ProcessScope / 工艺镜</span></div>
 </section>
 
@@ -149,7 +149,7 @@
   <div class="kpi-row">
     <div class="kpi"><span>DEVICE / NODE ACCURACY</span><b>4 / 4</b><small>curated cases</small></div>
     <div class="kpi"><span>EXPECTED LAYER RECALL</span><b>24 / 24</b><small>schematic layers</small></div>
-    <div class="kpi"><span>CHECK RESULTS</span><b>50 / 11 / 0</b><small>pass / warn / fail</small></div>
+    <div class="kpi"><span>CHECK RESULTS</span><b>52 / 11 / 0</b><small>pass / warn / fail</small></div>
     <div class="kpi"><span>AVG. CONFIDENCE</span><b>63.3</b><small>/ 100 · concept</small></div>
   </div>
   <div class="callout teal"><b>一句话结论：</b>ProcessScope 对“把器件目标翻译成可讨论的工艺剖面与假设”是有条件可信的；对“预测硅片上的 Vth/Ion/Ioff/BV”尚不可信。它的价值在于把不确定性显式化，而不是把不确定性藏起来。</div>
@@ -161,7 +161,7 @@
     <div><span>04</span>方法与系统设计</div><div><span>09</span>路线图</div>
     <div><span>05</span>可信性框架</div><div><span>10</span>结论与参考资料</div>
   </div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>02</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>02</span></div>
 </section>
 
 <!-- PAGE 3: SCOPE -->
@@ -192,7 +192,7 @@
       <tr><td>能替代 Sentaurus / DEVSIM</td><td><span class="badge bad">不可信</span></td><td>模型层级与数值方法不同；应作为前端，而非替代</td></tr>
     </tbody>
   </table>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>03</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>03</span></div>
 </section>
 
 <!-- PAGE 4: WHY HARD -->
@@ -220,7 +220,7 @@
       <tr><td>几何/工艺窗口</td><td>fin 宽度、sheet 厚度、spacer、结深必须同时可制造</td><td>模板 + 关键尺寸检查；不做光刻/刻蚀仿真</td></tr>
     </tbody>
   </table>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>04</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>04</span></div>
 </section>
 
 <!-- PAGE 5: GITHUB -->
@@ -248,7 +248,7 @@
     <div class="card"><div class="label">CALIBRATION GAP</div><h4>开源 TCAD 也缺硅校准</h4><p>DEVSIM 是求解器，不是校准数据；devphys 展示了校准路径，但覆盖有限。</p></div>
   </div>
   <div class="callout"><b>对我们的启示：</b>不要重复造 DEVSIM 的求解器；把价值放在“输入结构化、剖面/工艺可视化、假设追踪、可信度评分、导出到真实 TCAD”这一层。</div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>05</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>05</span></div>
 </section>
 
 <!-- PAGE 6: METHOD -->
@@ -273,7 +273,7 @@
       <tr><td>LDMOS</td><td>180–40nm</td><td>Ldrift、Nd、tdrift、BV/Ron</td><td>埋层、外延、场氧、N-drift、P-body、厚栅氧</td></tr>
     </tbody>
   </table>
-  <p>v1.2 的剖面由“注入列表（species/energy/dose）→ 高斯 Rp/ΔRp → Arrhenius 扩散展宽 → net doping 过零点求 xj”得到；仍无横向扩散、团簇/固溶度与瞬态增强扩散。</p>
+  <p>v1.3 的剖面由“注入列表（species/energy/dose）→ 高斯 Rp/ΔRp → Arrhenius 扩散展宽 → net doping 过零点求 xj”得到；仍无横向扩散、团簇/固溶度与瞬态增强扩散。</p>
   <h3>4.2 解析模型（核心公式）</h3>
   <table>
     <thead><tr><th>量</th><th>公式</th><th>用途 / 边界</th></tr></thead>
@@ -282,13 +282,13 @@
       <tr><td>Vth</td><td class="mono">Vth = Vfb + 2φF + γ√(2φF) + ΔVth,q</td><td>由目标 Vth 反推 Φm；ΔVth,q = 0.5·E1，E1 ≈ 1.98/tbody² eV。</td></tr>
       <tr><td>SS</td><td class="mono">SS = 60·(1 + Cd/Cox)·geom·(T/300)</td><td>下限随 T 缩放；几何因子降低有效 SS。</td></tr>
       <tr><td>DIBL</td><td class="mono">DIBL ∝ exp(−Lg/2λ)</td><td>λ 由 EOT 与体厚决定；只给趋势，不是 2D 静电求解。</td></tr>
-      <tr><td>Ion</td><td class="mono">Ion0 = 0.22·Weff·vsat·Cox·(Vdd−Vth); Ion = Ion0/(1+Ion0·Rs/Vov)</td><td>速度饱和 + 源漏串联电阻；Rs 为经验值 60/80/120 Ω·µm。</td></tr>
+      <tr><td>Ion</td><td class="mono">Ion0 = 0.26·lgFactor·Weff·vsat·Cox·(Vdd−Vth); Ion = Ion0/(1+Ion0·Rs/Vov)</td><td>lgFactor=(10/(Lg+3))^0.15；Rs 为经验值 60/80/120 Ω·µm。</td></tr>
       <tr><td>Ioff</td><td class="mono">Ioff ≈ I0·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)·e^((T−300)/70)</td><td>由 Vth/SS/DIBL 外推；未含 GIDL/BTBT/结漏。</td></tr>
       <tr><td>Ron</td><td class="mono">Ron ≈ 0.07·Ldrift/(qμNd·tdrift)</td><td>LDMOS 漂移区电阻；经验系数，需校准。</td></tr>
     </tbody>
   </table>
   <div class="callout"><b>“可解释”意味着：</b>每个曲线点都能回溯到上面的公式、输入目标和假设；不是“模型觉得这个 Vth 合理”。</div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>06</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>06</span></div>
 </section>
 
 <!-- PAGE 7: CREDIBILITY FRAMEWORK -->
@@ -325,19 +325,19 @@
     <li>剖面几何出现不可制造组合（结深 > 栅长、EOT > 物理栅氧厚度、热预算导致掺杂穿透）。</li>
     <li>用户把曲线当作 signoff 数据，而没有做校准/专家评审——这时问题不在工具，而在使用方式。</li>
   </ul>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>07</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>07</span></div>
 </section>
 
 <!-- PAGE 8: VALIDATION -->
 <section class="page">
   <div class="runhead"><span>06 / VALIDATION</span><span>TEST RESULTS</span></div>
   <h2>06 · 验证结果</h2>
-  <p>验证由两层组成：<b>22 个单元/回归测试</b>（结构、曲线、导出、确定性、边界）与 <b>4 个器件案例 + 2 个压力案例</b>（端到端行为）。测试代码可复现，输出为 JSON。</p>
+  <p>验证由两层组成：<b>25 个单元/回归测试</b>（结构、曲线、导出、确定性、边界）与 <b>4 个器件案例 + 2 个压力案例</b>（端到端行为）。测试代码可复现，输出为 JSON。</p>
   <div class="kpi-row">
-    <div class="kpi"><span>UNIT / REGRESSION</span><b>22 / 22</b><small>pass</small></div>
+    <div class="kpi"><span>UNIT / REGRESSION</span><b>25 / 25</b><small>pass</small></div>
     <div class="kpi"><span>DEVICE / NODE</span><b>4 / 4</b><small>curated</small></div>
     <div class="kpi"><span>LAYER RECALL</span><b>24 / 24</b><small>expected</small></div>
-    <div class="kpi"><span>CHECKS</span><b>50 / 11 / 0</b><small>pass / warn / fail</small></div>
+    <div class="kpi"><span>CHECKS</span><b>52 / 11 / 0</b><small>pass / warn / fail</small></div>
   </div>
   <table>
     <thead><tr><th>案例</th><th>器件 / 节点</th><th>剖面层</th><th>步骤 / masks</th><th>Vth / Ion / Ioff</th><th>SS / DIBL</th><th>可信度</th></tr></thead>
@@ -353,21 +353,21 @@
   <table>
     <thead><tr><th>案例</th><th>预期</th><th>实际</th><th>可信度</th></tr></thead>
     <tbody>
-      <tr><td>7nm Planar（工艺路线不匹配）</td><td>节点归一、触发警告</td><td>归一至 28nm；4 个 fail / 2 warn</td><td><b>40</b> · D</td></tr>
+      <tr><td>7nm Planar（工艺路线不匹配）</td><td>节点归一、触发警告</td><td>归一至 28nm；4 个 fail / 2 warn</td><td><b>41</b> · D</td></tr>
       <tr><td>5V LDMOS（低 BV）</td><td>BV/Ron/热预算检查收紧</td><td>2 warn / 1 fail</td><td><b>55</b> · C</td></tr>
     </tbody>
   </table>
   <p class="small">压力案例说明评分不是“越高越好”的装饰：当输入与器件/工艺范围冲突时，分数会显著下降，检查项会变红。</p>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>08</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>08</span></div>
 </section>
 
 <!-- PAGE 9: FIGURES -->
 <section class="page">
   <div class="runhead"><span>06 / VALIDATION</span><span>FIGURES</span></div>
   <h2>06 · 曲线与工艺 flow</h2>
-  <figure class="figure"><img src="fig-curves.png" alt="解析 IV/C-V 曲线"><div class="cap"><b>图 2 ·</b> 解析 Id–Vg（对数）、Id–Vd（线性）与 C–V。曲线用于趋势与量级比较；Id–Vg 的亚阈值/开态过渡是解析拼接，不是 PDE 解。v1.2 应用内另有 1D 注入/扩散掺杂剖面。</div></figure>
+  <figure class="figure"><img src="fig-curves.png" alt="解析 IV/C-V 曲线"><div class="cap"><b>图 2 ·</b> 解析 Id–Vg（对数）、Id–Vd（线性）与 C–V。曲线用于趋势与量级比较；Id–Vg 的亚阈值/开态过渡是解析拼接，不是 PDE 解。v1.3 应用内另有 1D 注入/扩散掺杂剖面。</div></figure>
   <figure class="figure"><img src="fig-process.png" alt="概念工艺流程" style="width:82%;margin:0 auto"><div class="cap"><b>图 3 ·</b> FinFET 概念工艺流程：fin 图形化 → STI/reveal → dummy gate → S/D epi → RMG → 接触/BEOL。每一步给出设备、参数、目的与控制点。</div></figure>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>09</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>09</span></div>
 </section>
 
 <!-- PAGE 10: LIMITS -->
@@ -389,14 +389,14 @@
   <div class="callout red"><b>最危险的失败模式：</b>剖面太漂亮、曲线太顺滑，让人忘记它们来自解析式而不是硅。所有导出都带“concept / not calibrated”水印与免责声明。</div>
   <h3>7.1 与真实 TCAD 的差距（诚实清单）</h3>
   <div class="two-col">
-    <p><b>静电：</b>没有 2D/3D Poisson 求解；只有一阶量子限制修正，没有自洽薛定谔/能带变窄。</p>
+    <p><b>静电：</b>只有 Planar/LDMOS 的 1D Poisson 诊断；没有 2D/3D Poisson，没有自洽薛定谔/能带变窄；FinFET/GAA 的 Vth 仍由目标反推。</p>
     <p><b>输运：</b>没有 drift-diffusion、能量平衡或 Monte Carlo；Ion 是速度饱和 + 串联电阻的紧凑近似。</p>
     <p><b>工艺：</b>只有 1D 高斯注入 + Arrhenius 扩散展宽；没有扩散/氧化/刻蚀/沉积 PDE、横向扩散、应力/应变。</p>
     <p><b>统计：</b>没有 RDF/LER/厚度变异；没有良率/可靠性；没有自热/热耦合。</p>
     <p><b>校准：</b>没有 PDK 参数、没有 split 数据、没有硅数据；所有系数是经验值。</p>
     <p><b>可制造性：</b>没有光刻/刻蚀/填充/ CMP 模型；没有 design rule / DFM 检查。</p>
   </div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>10</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>10</span></div>
 </section>
 
 <!-- PAGE 11: POSITIONING -->
@@ -422,7 +422,7 @@
     <div class="card" style="border-left:3px solid var(--green)"><h4>适合</h4><ul><li>评审前快速生成 2–3 个器件/工艺方案。</li><li>检查目标是否自洽（Vth/Vdd/EOT/SS/Ioff）。</li><li>给 TCAD 工程师准备结构/掺杂/偏置的初始假设。</li><li>教学/面试/跨团队沟通。</li></ul></div>
     <div class="card" style="border-left:3px solid var(--red)"><h4>不适合</h4><ul><li>流片签核、工艺窗口/良率承诺。</li><li>替代 Sentaurus/DEVSIM 的定量结果。</li><li>直接生成 fab recipe 或 GDS。</li><li>安全/可靠性/认证结论。</li></ul></div>
   </div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>11</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>11</span></div>
 </section>
 
 <!-- PAGE 12: ROADMAP & CONCLUSION -->
@@ -432,7 +432,7 @@
   <table>
     <thead><tr><th>阶段</th><th>目标</th><th>关键工作</th><th>可信度提升</th></tr></thead>
     <tbody>
-      <tr><td><b>P0 · 当前</b></td><td>1D 工艺剖面 + 工艺 flow + 解析曲线</td><td>4 器件模板、1D 注入/扩散、量子/串联电阻修正、检查项、评分、SVG/JSON/MD/HTML 导出</td><td>可讨论、可追溯</td></tr>
+      <tr><td><b>P0 · 当前</b></td><td>1D 工艺剖面 + 1D Vth 预测 + 工艺 flow</td><td>4 器件模板、1D 注入/扩散、1D Poisson、物理栅金属、量子/串联电阻、检查项、评分、SVG/JSON/MD/HTML 导出</td><td>可讨论、可追溯</td></tr>
       <tr><td><b>P1 · 前端</b></td><td>导出到 DEVSIM/Sentaurus</td><td>生成 DEVSIM 网格/掺杂/偏置脚本；统一 JSON schema；版本化模型</td><td>把解析假设变成可求解输入</td></tr>
       <tr><td><b>P2 · 校准</b></td><td>与 TCAD/硅数据对齐</td><td>split 数据、参数提取、误差预算、灵敏度分析；自洽量子/自热/GIDL</td><td>从“趋势”到“定量”</td></tr>
       <tr><td><b>P3 · 扩展</b></td><td>更多器件/工艺</td><td>BJT、HEMT、图像传感器、MRAM、3D 集成；工艺 PDE（扩散/氧化）</td><td>覆盖更多真实场景</td></tr>
@@ -448,7 +448,7 @@
   <p class="lead">ProcessScope 是一个<b>诚实的工艺端概念工具</b>：它能把器件目标变成可读的剖面、可检查的工艺步骤和可解释的解析曲线；但它不是 TCAD，也不是工艺 recipe。</p>
   <p>如果用它来做方案讨论、评审准备、TCAD 前端和教学，它是<b>有条件可信</b>的；如果用它来做流片签核、良率承诺或替代 Sentaurus，它是<b>不可信</b>的。这个边界不是产品的缺陷，而是当前证据层级的真实反映。</p>
   <div class="callout teal"><b>建议的采用方式：</b>把 ProcessScope 的输出当作“待验证假设包”，而不是“结论”。每一个进入项目的数字，都应在 DEVSIM/Sentaurus 或硅数据上闭环；每一个工艺步骤，都应由工艺整合工程师签字。</div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>12</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>12</span></div>
 </section>
 
 <!-- PAGE 13: REFERENCES -->
@@ -468,13 +468,13 @@
   </ol>
   <h3>方法与实现</h3>
   <ul class="small">
-    <li>ProcessScope v1.2.0：本地静态 Web 应用；`process-scope/`；测试 `node tests/engine.test.js`；评估 `node tests/eval.js`。</li>
+    <li>ProcessScope v1.3.0：本地静态 Web 应用；`process-scope/`；测试 `node tests/engine.test.js`；评估 `node tests/eval.js`。</li>
     <li>模型：解析 Cox/Vth/SS/DIBL/Ion/Ioff/Ron；掺杂剖面按目标结深反推；工艺步骤来自 4 个器件模板。</li>
-    <li>评估：4 个 curated 案例 + 2 个压力案例；22 个单元/回归测试；结果 JSON 存于 `reports/process/eval-results.json`。</li>
+    <li>评估：4 个 curated 案例 + 2 个压力案例；25 个单元/回归测试；结果 JSON 存于 `reports/process/eval-results.json`。</li>
     <li>本报告中的所有截图来自本地运行版本；日期 2026-12-07。</li>
   </ul>
   <div class="callout"><b>引用说明：</b>引用这些项目不代表我们复制了其代码或模型；我们只借鉴了分层、接口与验证思路。DEVSIM/Sentaurus 的物理模型与数值方法与本工具不同。</div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>13</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>13</span></div>
 </section>
 
 <!-- PAGE 14: APPENDIX -->
@@ -489,7 +489,7 @@
       <tr><td>Vth</td><td class="mono">Vth = Vfb + 2φF + γ√(2φF) + ΔVth,q</td><td>目标 Vth 反推 Φm；ΔVth,q = 0.5·E1，E1 ≈ 1.98/tbody² eV。</td></tr>
       <tr><td>SS</td><td class="mono">SS = 60·(1 + Cd/Cox)·geom·(T/300)</td><td>下限随 T 缩放；LDMOS 允许到 120。</td></tr>
       <tr><td>DIBL</td><td class="mono">100·exp(−Lg/(2λ))</td><td>λ 由 EOT 与体厚估算。</td></tr>
-      <tr><td>Ion</td><td class="mono">Ion0=0.22·Weff·vsat·Cox·(Vdd−Vth); Ion=Ion0/(1+Ion0·Rs/Vov)</td><td>Weff：Planar 1.0 / FinFET 1.9 / GAA 1.6；Rs 见前表。</td></tr>
+      <tr><td>Ion</td><td class="mono">Ion0=0.26·lgFactor·Weff·vsat·Cox·(Vdd−Vth); Ion=Ion0/(1+Ion0·Rs/Vov)</td><td>Weff：Planar 1.0 / FinFET 1.9 / GAA 1.6；lgFactor=(10/(Lg+3))^0.15。</td></tr>
       <tr><td>Ioff</td><td class="mono">1nA·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)·e^((T−300)/70)</td><td>未含 GIDL/BTBT；低温/高场需校准。</td></tr>
       <tr><td>Profile</td><td class="mono">N(x)=Np·exp(−(x−Rp)²/2σ²); σ²=ΔRp²+2Dt</td><td>1D 注入 + 退火扩散；无横向扩散/固溶度。</td></tr>
       <tr><td>Ron</td><td class="mono">0.07·Ldrift/(qμNd·tdrift)</td><td>LDMOS 漂移区；经验系数。</td></tr>
@@ -505,7 +505,7 @@
   <h2>附录 C · 术语</h2>
   <p class="small"><b>TCAD：</b>Technology Computer-Aided Design，工艺/器件计算机辅助设计。<b>EOT：</b>等效氧化层厚度。<b>SS：</b>亚阈值摆幅。<b>DIBL：</b>漏致势垒降低。<b>RMG：</b>Replacement Metal Gate。<b>GAA：</b>Gate-All-Around。<b>LDMOS：</b>Lateral Double-diffused MOS。<b>PDK：</b>Process Design Kit。<b>FoM：</b>Figure of Merit。</p>
   <div class="callout red"><b>最终声明：</b>本报告与 ProcessScope 均为概念级工作。所有器件结构、工艺步骤、曲线、指标与评分必须由目标工艺/器件专家复核，并用独立 TCAD 或硅数据校准后，才可用于工程决策。</div>
-  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.2.0</span><span>14</span></div>
+  <div class="runfoot"><span>ProcessScope / 工艺镜 · v1.3.0</span><span>14</span></div>
 </section>
 
 </body>

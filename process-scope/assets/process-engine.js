@@ -27,7 +27,7 @@
   var EPS_OX = 3.9 * EPS0;
   var NI = 1.0e10;
   var VSAT = 1.0e7;
-  var MODEL_VERSION = '1.2.0';
+  var MODEL_VERSION = '1.3.0';
 
   // 1D implant/diffusion parameters. Rp and ΔRp are first-order fits in nm per keV;
   // D0/Ea are Arrhenius diffusion parameters in cm²/s and eV. These are planning
@@ -373,6 +373,25 @@
     };
   }
 
+  function gateMetalChoice(text, options) {
+    if (options && options.phiM) {
+      var custom = Number(options.phiM);
+      if (isFinite(custom) && custom > 3 && custom < 6) return { id: 'custom', label: 'custom Φm', phiM: custom, source: 'metal' };
+    }
+    var id = options && options.metal && options.metal !== 'auto' ? options.metal : null;
+    if (!id) {
+      var s = norm(text);
+      if (/tin|氮化钛/.test(s)) id = 'TiN';
+      else if (/n\+|n plus|n\+poly|磷掺杂多晶/.test(s)) id = 'nplus';
+      else if (/p\+|p plus|p\+poly|硼掺杂多晶/.test(s)) id = 'pplus';
+      else if (/\bw\b|钨/.test(s)) id = 'W';
+      else if (/\bal\b|铝栅/.test(s)) id = 'Al';
+    }
+    var m = (DATA.GATE_METALS || {})[id];
+    if (!m || m.phiM == null) return { id: 'auto', label: '按目标 Vth 反推', phiM: null, source: 'target' };
+    return { id: id, label: m.label, phiM: m.phiM, source: 'metal' };
+  }
+
   function buildContext(input, options) {
     var text = String(input || '').trim();
     var reqs = splitRequirements(text);
@@ -387,6 +406,7 @@
     var finalNode = nd.node;
     var gateId = gateChoice(text, options, deviceId, finalNode);
     var gate = GATES[gateId] || GATES.SiON;
+    var metal = gateMetalChoice(text, options);
     var targets = parseTargets(text, options, finalNode);
     if (deviceId === 'ldmos') {
       // The MOS channel sits in the P-body; the drift region is much lighter.
@@ -408,8 +428,83 @@
     return {
       text: text, reqs: reqs, features: features, app: appInfo.app,
       deviceId: deviceId, device: dev, node: finalNode, nodeAdjusted: nd.adjusted,
-      gateId: gateId, gate: gate, targets: targets,
+      gateId: gateId, gate: gate, gateMetal: metal, phiMPhysical: metal.phiM, targets: targets,
       anneal: diffusionLength(deviceId)
+    };
+  }
+
+  // 1D MOS capacitor Poisson solve at the threshold condition ψs = 2φF.
+  // This is deliberately a 1D diagnostic, not a 2D device solver: it answers
+  // "what Vth does this gate metal / body doping / EOT imply?" and exposes
+  // the gap to the target Vth.
+  function solvePoisson1D(o) {
+    var na = Math.max(1e14, o.na || 1e17);
+    var T = o.temp || 300;
+    var Vt = K * T / Q;
+    var ni = NI * Math.pow(T / 300, 1.5) * Math.exp(1.12 / (2 * K_BOLTZ_EV) * (1 / 300 - 1 / T));
+    var phiF = Vt * Math.log(na / ni);
+    var phiM = o.phiM;
+    var Vfb = phiM - (4.05 + 0.56 + phiF);
+    var Cox = EPS_OX / (Math.max(0.2, o.eot || 1) * 1e-7);
+    var Wd = Math.sqrt(2 * EPS_SI * (2 * phiF) / (Q * na));
+    var L = Math.min(2e-4, Math.max(2e-5, 12 * Wd));
+    var N = 180;
+    var h = L / (N - 1);
+    var psiS = 2 * phiF;
+    var psi = new Array(N);
+    for (var i = 0; i < N; i++) psi[i] = psiS * (1 - i / (N - 1));
+    var converged = false;
+    var maxDelta = 0;
+    var iters = 0;
+    for (var iter = 0; iter < 50; iter++) {
+      iters = iter + 1;
+      var m = N - 2;
+      var aa = [], bb = [], cc = [], dd = [];
+      for (var j = 1; j < N - 1; j++) {
+        var ex1 = Math.max(-40, Math.min(40, (psi[j] - phiF) / Vt));
+        var ex2 = Math.max(-40, Math.min(40, (phiF - psi[j]) / Vt));
+        var n = ni * Math.exp(ex1);
+        var p = ni * Math.exp(ex2);
+        var rho = Q * (p - n - na);
+        var drho = -Q * (p + n) / Vt;
+        var F = (psi[j - 1] - 2 * psi[j] + psi[j + 1]) / (h * h) + rho / EPS_SI;
+        aa.push(1 / (h * h));
+        bb.push(-2 / (h * h) + drho / EPS_SI);
+        cc.push(1 / (h * h));
+        dd.push(-F);
+      }
+      var cp = new Array(m), dp = new Array(m);
+      cp[0] = cc[0] / bb[0];
+      dp[0] = dd[0] / bb[0];
+      for (var k = 1; k < m; k++) {
+        var den = bb[k] - aa[k] * cp[k - 1];
+        cp[k] = cc[k] / den;
+        dp[k] = (dd[k] - aa[k] * dp[k - 1]) / den;
+      }
+      var delta = new Array(m);
+      delta[m - 1] = dp[m - 1];
+      for (var q = m - 2; q >= 0; q--) delta[q] = dp[q] - cp[q] * delta[q + 1];
+      maxDelta = 0;
+      for (var r = 0; r < m; r++) {
+        var d = Math.max(-0.05, Math.min(0.05, delta[r]));
+        psi[r + 1] += d;
+        maxDelta = Math.max(maxDelta, Math.abs(d));
+      }
+      if (maxDelta < 1e-8) { converged = true; break; }
+    }
+    var Es = -(psi[1] - psi[0]) / h;
+    var Qs = EPS_SI * Es;
+    var Vg = Vfb + psiS + Qs / Cox;
+    var Qinv = 0;
+    for (var z = 0; z < N; z++) {
+      var e = Math.max(-40, Math.min(40, (psi[z] - phiF) / Vt));
+      Qinv += Q * ni * Math.exp(e) * h;
+    }
+    return {
+      vth: round(Vg, 3), vfb: round(Vfb, 3), phiF: round(phiF, 3), phiM: round(phiM, 3),
+      Qs: Qs, Qinv: Qinv, Es: Es, converged: converged, iterations: iters,
+      maxDelta: maxDelta, depthNm: round(L * 1e7, 1),
+      ss: round(2.3 * Vt * (1 + (EPS_SI / Wd) / Cox) * 1000, 1)
     };
   }
 
@@ -481,8 +576,21 @@
     var physical = ctx.gateId === 'HfO2' ? tIL + physHighK : eot;
     var Cdep = Cox * Cd / (Cox + Cd);
 
+    var predictive = null;
+    if (ctx.deviceId === 'planar' || ctx.deviceId === 'ldmos') {
+      var predPhiM = ctx.phiMPhysical || phiM;
+      predictive = solvePoisson1D({ na: t.na, temp: T, eot: t.eot, phiM: predPhiM });
+      predictive.source = ctx.phiMPhysical ? 'metal' : 'target';
+      predictive.metal = ctx.gateMetal ? ctx.gateMetal.label : '—';
+      predictive.target = t.vth;
+      predictive.delta = round(predictive.vth - t.vth, 3);
+      predictive.applicable = true;
+    } else {
+      predictive = { applicable: false, source: '2D/3D', note: '1D planar Poisson diagnostics do not apply to FinFET/GAA; use 2D/3D TCAD.' };
+    }
+
     return {
-      Vt, ni, phiF, Cox, Wd, Cd, Cdep, gamma, geom, VthIdeal, VfbNeed, phiM,
+      Vt, ni, phiF, Cox, Wd, Cd, Cdep, gamma, geom, VthIdeal, VfbNeed, phiM, predictive,
       E1, quantumShift, tBody, mu0, Rseries, seriesDrop,
       ss, dibl, ion0, ionRaw: ionSeries, ionSeries, ioffRaw, thermalFactor, ion, ioff, ratio, gm,
       gidlRisk, ron, ronTarget, bv, bvModel,
@@ -776,6 +884,18 @@
     var capped = ctx.profile.implants.some(function (im) { return im.activePeak >= 4.9e20; });
     out.push({ id: 'implant', label: '注入峰值 / 固溶度', status: capped || ctx.profile.doseRatio < 0.7 ? 'warn' : 'pass', detail: (capped ? '电学 active 峰值被 5e20 cm⁻³ 上限截断；' : '') + '化学剂量回收 ' + Math.round(ctx.profile.doseRatio * 100) + '%；激活/固溶度仍需校准。', severity: 'medium' });
     out.push({ id: 'phi_m', label: '功函数可行性', status: p.phiM >= 4.0 && p.phiM <= 5.2 ? 'pass' : p.phiM >= 3.8 && p.phiM <= 5.4 ? 'warn' : 'fail', detail: '目标 Vth 反推 Φm ≈ ' + round(p.phiM, 2) + ' eV；需核对金属/多晶硅功函数。', severity: 'high' });
+    if (p.predictive && p.predictive.applicable) {
+      var pd = p.predictive;
+      var pst = pd.source === 'metal' ? (Math.abs(pd.delta) <= 0.1 ? 'pass' : Math.abs(pd.delta) <= 0.2 ? 'warn' : 'fail') : 'pass';
+      out.push({
+        id: 'predictive_vth', label: '1D Poisson 预测 Vth',
+        status: pst,
+        detail: pd.source === 'metal'
+          ? '物理 Φm ' + pd.phiM + ' eV → Vth ≈ ' + pd.vth + ' V，目标 ' + pd.target + ' V（Δ ' + (pd.delta > 0 ? '+' : '') + pd.delta + ' V）；' + (pd.converged ? '收敛' : '未完全收敛')
+          : '未选择物理栅金属，Φm 由目标 Vth 反推；预测值仅用于自洽检查。',
+        severity: 'high'
+      });
+    }
     var thermalRef = ctx.deviceId === 'ldmos' ? Math.max(400, (t.ldrift || 3) * 1000) : Math.max(3, t.lg);
     var thermalRatio = ctx.anneal.nm / thermalRef;
     out.push({ id: 'thermal', label: '热预算 / 扩散', status: thermalRatio <= 0.35 ? 'pass' : thermalRatio <= 0.7 ? 'warn' : 'fail', detail: '退火扩散长度 ≈ ' + round(ctx.anneal.nm, 1) + ' nm，占' + (ctx.deviceId === 'ldmos' ? '漂移区' : ' Lg ') + '的 ' + Math.round(thermalRatio * 100) + '%。', severity: 'high' });
@@ -848,7 +968,8 @@
     var t = ctx.targets;
     return [
       { id: 'device', title: '器件架构', choice: ctx.device.label + ' @ ' + ctx.node, why: ctx.device.rationale, alternatives: ctx.deviceId === 'planar' ? 'FinFET/GAA（更好的栅控，更高的工艺复杂度）' : ctx.deviceId === 'ldmos' ? 'VDMOS/IGBT/SiC（更高耐压/电流）' : '平面器件（成本低、短沟道控制差）', reqIds: [] },
-      { id: 'gate', title: '栅极堆叠', choice: ctx.gate.label + ' · EOT ' + t.eot + ' nm · Φm ' + round(p.phiM, 2) + ' eV', why: 'EOT 决定 Cox 与栅控；功函数与沟道掺杂共同把 Vth 调到目标。HfO₂ 用界面层 + 高 k 层换取更小 EOT。', alternatives: 'SiO₂/SiON（工艺简单、EOT 大）', reqIds: [] },
+      { id: 'gate', title: '栅极堆叠', choice: ctx.gate.label + ' · EOT ' + t.eot + ' nm · Φm ' + round(p.phiM, 2) + ' eV' + (ctx.gateMetal && ctx.gateMetal.source === 'metal' ? '（物理 ' + ctx.gateMetal.label + '）' : '（目标反推）'), why: 'EOT 决定 Cox 与栅控；功函数与沟道掺杂共同把 Vth 调到目标。HfO₂ 用界面层 + 高 k 层换取更小 EOT。', alternatives: 'SiO₂/SiON（工艺简单、EOT 大）', reqIds: [] },
+      { id: 'predictive', title: '1D Vth 预测', choice: p.predictive && p.predictive.applicable ? 'Φm ' + p.predictive.phiM + ' eV → Vth ≈ ' + p.predictive.vth + ' V' : '不适用（需要 2D/3D）', why: p.predictive && p.predictive.applicable ? '用 1D MOS Poisson 在 ψs=2φF 处求 Vth；物理 Φm 与目标 Vth 的差异会直接暴露。' : 'FinFET/GAA 的 1D 平面近似不成立；保留解析 Vth 并等待 2D/3D TCAD。', alternatives: '目标 Vth 反推（自洽但不可预测）', reqIds: [] },
       { id: 'channel', title: '沟道/阱', choice: 'Na ' + t.na.toExponential(1) + ' cm⁻³ · ' + (ctx.deviceId === 'finfet' ? 'Fin' : ctx.deviceId === 'gaa' ? 'nanosheet' : 'planar channel'), why: '体掺杂设定耗尽层与 Vth；立体沟道用几何换取更好的静电控制。', alternatives: '轻掺杂/无结（更低漏电、工艺窗口更窄）', reqIds: [] },
       { id: 'junction', title: '源漏与激活', choice: 'xj ≈ ' + ctx.profile.xj + ' nm · ' + ctx.anneal.anneal.label, why: '源漏结深与激活退火决定串联电阻、漏电和短沟道效应；热预算同时扩散掺杂。', alternatives: '激光/闪光退火（更浅结、设备成本高）', reqIds: [] },
       { id: 'process', title: '工艺集成', choice: ctx.process.stepCount + ' 步 / ' + ctx.process.maskCount + ' 次光刻', why: '前道（fin/阱/栅）决定器件；后道（接触/互连）决定 Ron/RC；任一界面缺陷都会污染 Vth/Ioff。', alternatives: '更少掩膜/更成熟节点（性能/面积妥协）', reqIds: [] }
@@ -859,7 +980,7 @@
     return [
       '器件物理采用解析模型：体效应、亚阈值指数、自然长度 DIBL、速度饱和与源漏串联电阻；不是漂移-扩散 PDE。',
       '掺杂剖面由 1D 高斯注入 + Arrhenius 扩散展宽得到，未包含横向扩散、团簇/固溶度、剂量损失与瞬态增强扩散。',
-      'FinFET/GAA 增加了有限势阱量子限制的一阶修正；栅极功函数由目标 Vth 反推，未做费米钉扎、界面态与自热校正。',
+      'FinFET/GAA 增加了一阶量子限制；Planar/LDMOS 可用物理栅金属 Φm 做 1D Poisson Vth 预测；auto 模式仍由目标 Vth 反推。未做费米钉扎、界面态与自热校正。',
       '工艺步骤是概念流程，不代表特定代工厂的 recipe、设备或设计规则。',
       '未包含可靠性（HCI/TDDB/EM）、变异（CD/掺杂/厚度）、自热、封装应力与 GIDL/BTBT。'
     ];
@@ -919,6 +1040,7 @@
       meta: {
         title: title, device: ctx.deviceId, deviceLabel: ctx.device.label, node: ctx.node,
         app: ctx.app.id, appLabel: ctx.app.label, gate: ctx.gateId, gateLabel: ctx.gate.label,
+        metal: ctx.gateMetal ? ctx.gateMetal.id : 'auto', metalLabel: ctx.gateMetal ? ctx.gateMetal.label : '—',
         version: MODEL_VERSION, appVersion: DATA.VERSION, generatedAt: new Date().toISOString(), checkedAt: DATA.CHECKED_AT,
         input: ctx.text, empty: !ctx.text,
         targets: ctx.targets, stats: { steps: process.stepCount, masks: process.maskCount, critical: process.criticalCount, requirements: ctx.reqs.length, covered: cov.covered }
@@ -932,6 +1054,11 @@
         vdd: ctx.targets.vdd, temp: ctx.targets.temp, xj: profile.xj,
         quantumShift: p.quantumShift, E1: p.E1, Rseries: p.Rseries, seriesDrop: p.seriesDrop,
         gidlRisk: p.gidlRisk, mu0: p.mu0,
+        vthPred: p.predictive && p.predictive.applicable ? p.predictive.vth : null,
+        vthDelta: p.predictive && p.predictive.applicable ? p.predictive.delta : null,
+        predictive: p.predictive,
+        metal: ctx.gateMetal ? ctx.gateMetal.label : '—',
+        phiMPhysical: ctx.phiMPhysical,
         ngate: ctx.gateId, anneal: ctx.anneal.anneal.label
       },
       crossSection: cross,
@@ -946,8 +1073,9 @@
           implantRange: 'Rp = 2.80/1.20/0.85 nm per keV (B/P/As)',
           diffusion: 'D = D0·exp(−Ea/kT); σ² = ΔRp² + 2Dt',
           quantum: 'E1 ≈ 1.98/tbody² eV; ΔVth = 0.5·E1 (FinFET/GAA)',
+          predictive: '1D MOS Poisson at ψs=2φF; Vth from physical Φm, planar/LDMOS only',
           series: 'Rseries = 60/80/120 Ω·µm (GAA/FinFET/Planar)',
-          ion: 'Ion0 = 0.22·Weff·vsat·Cox·(Vdd−Vth); series correction',
+          ion: 'Ion0 = 0.26·lgFactor·Weff·vsat·Cox·(Vdd−Vth); series correction',
           ioff: 'Ioff = I0·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)'
         },
         validity: ['Lg 5–1000 nm', 'EOT 0.5–100 nm', 'Vth 0.05–5 V', 'T 77–500 K', 'single-gate 1D approximation'],
@@ -965,7 +1093,7 @@
         { label: 'Vth', formula: 'Vth = Vfb + 2φF + γ√(2φF) + ΔVth,quantum', note: '体效应/功函数 + 有限势阱量子限制' },
         { label: 'SS', formula: 'SS = 60(1 + Cd/Cox)·geom·(T/300)', note: '亚阈值摆幅，60 mV/dec 为室温极限' },
         { label: 'DIBL', formula: 'DIBL ∝ exp(−Lg/2λ)', note: '自然长度 λ 由 EOT 与体厚决定' },
-        { label: 'Ion', formula: 'Ion0 = 0.22·Weff·vsat·Cox·(Vdd−Vth); Ion = Ion0/(1+Ion0·Rseries/Vov)', note: '速度饱和 + 源漏串联电阻' },
+        { label: 'Ion', formula: 'Ion0 = 0.26·lgFactor·Weff·vsat·Cox·(Vdd−Vth); Ion = Ion0/(1+Ion0·Rseries/Vov)', note: '速度饱和 + 源漏串联电阻；lgFactor=(10/(Lg+3))^0.15' },
         { label: 'Ioff', formula: 'Ioff ≈ I0·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)', note: '由 Vth/SS/DIBL 外推；未含 GIDL' },
         { label: 'Profile', formula: 'N(x) = Np·exp(−(x−Rp)²/2σ²); σ² = ΔRp² + 2Dt', note: '1D 注入 + Arrhenius 扩散展宽' }
       ]

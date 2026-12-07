@@ -41,6 +41,7 @@
     $('#deviceSelect').value = 'auto';
     $('#nodeSelect').value = '';
     $('#gateSelect').value = 'auto';
+    $('#metalSelect').value = 'auto';
     updateInputMeta();
   }
 
@@ -66,6 +67,7 @@
       device: $('#deviceSelect').value || 'auto',
       node: $('#nodeSelect').value || undefined,
       gateStack: $('#gateSelect').value || 'auto',
+      metal: $('#metalSelect').value || 'auto',
       temp: $('#tempInput').value.trim() || undefined,
       vdd: $('#vddInput').value.trim() || undefined,
       vth: $('#vthInput').value.trim() || undefined,
@@ -124,6 +126,8 @@
     $('#crossNote').textContent = r.crossSection.layers.length + ' layers · ' + r.process.stepCount + ' steps · ' + r.process.maskCount + ' masks';
     var scope = $('#scopeBadge');
     if (scope) scope.textContent = 'TCAD-lite / MODEL v' + r.meta.version;
+    var metal = $('#metalSelect');
+    if (metal && r.meta.metal) metal.value = r.meta.metal;
     $('#heroSteps').textContent = r.process.stepCount;
     $('#heroMasks').textContent = r.process.maskCount;
     $('#heroScore').textContent = r.confidence.score;
@@ -269,6 +273,7 @@
       ['xj', fmt(m.xj, 1), 'nm · 1D'],
       ['ΔVth,q', fmt(m.quantumShift * 1000, 1), 'mV'],
       ['Rseries', fmt(m.Rseries, 0), 'Ω·µm'],
+      ['Vth pred', m.vthPred != null ? fmt(m.vthPred, 3) : '—', m.vthDelta != null ? 'Δ ' + (m.vthDelta > 0 ? '+' : '') + fmt(m.vthDelta, 3) + ' V' : '1D N/A'],
       ['GIDL risk', fmt(m.gidlRisk, 2), '0–1 · not in Ioff'],
       ['BV', m.bv ? fmt(m.bv, 0) : '—', 'V'],
       ['Ron', m.ron ? fmt(m.ron, 0) : '—', 'mΩ·mm²']
@@ -506,6 +511,7 @@
   function boot() {
     if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('is-embed');
     $('#nodeSelect').innerHTML = '<option value="">自动 / 文本</option>' + DATA.NODE_OPTIONS.map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('');
+    $('#metalSelect').innerHTML = (DATA.GATE_METAL_OPTIONS || [{ id: 'auto', label: '按目标 Vth 反推' }]).map(function (m) { return '<option value="' + m.id + '">' + m.label + '</option>'; }).join('');
     renderPresets(); bind();
     var tabs = ['cross', 'process', 'curves', 'explain', 'credibility', 'references'];
     var exParam = new URLSearchParams(location.search).get('example');

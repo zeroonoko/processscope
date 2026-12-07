@@ -231,12 +231,22 @@
     ]
   };
 
+  var GATE_METALS = {
+    auto: { label: '按目标 Vth 反推', phiM: null, note: '用目标 Vth 反解 Φm，预测值与目标自洽但不独立。' },
+    TiN: { label: 'TiN', phiM: 4.60, note: '常见功函数金属；Φm 为近似值。' },
+    nplus: { label: 'n+ poly', phiM: 4.05, note: 'n+ 多晶硅，低功函数。' },
+    pplus: { label: 'p+ poly', phiM: 5.10, note: 'p+ 多晶硅，高功函数。' },
+    W: { label: 'W', phiM: 4.55, note: '钨金属栅。' },
+    Al: { label: 'Al', phiM: 4.28, note: '铝栅，成熟工艺。' }
+  };
+
   var DATA = {
     VERSION: '1.0.0',
     CHECKED_AT: CHECKED_AT,
     NODES: NODES,
     DEVICES: DEVICES,
     GATE_STACKS: GATE_STACKS,
+    GATE_METALS: GATE_METALS,
     MATERIALS: MATERIALS,
     APPS: APPS,
     REFERENCES: REFERENCES,
@@ -256,6 +266,14 @@
       { id: 'SiON', label: 'SiON' },
       { id: 'HfO2', label: 'HfO₂' },
       { id: 'Al2O3', label: 'Al₂O₃' }
+    ],
+    GATE_METAL_OPTIONS: [
+      { id: 'auto', label: '按目标 Vth 反推' },
+      { id: 'TiN', label: 'TiN (4.60 eV)' },
+      { id: 'nplus', label: 'n+ poly (4.05 eV)' },
+      { id: 'pplus', label: 'p+ poly (5.10 eV)' },
+      { id: 'W', label: 'W (4.55 eV)' },
+      { id: 'Al', label: 'Al (4.28 eV)' }
     ]
   };
 

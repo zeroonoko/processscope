@@ -161,6 +161,29 @@ test('model metadata exposes version, calibration state and validity', () => {
   assert.ok(planar.model.validity.length >= 4);
 });
 
+test('1D Poisson predicts Vth with a physical gate metal', () => {
+  const r = engine.generate('40nm 平面 MOSFET，Vdd 1.1V，Vth 0.35V，EOT 1.2nm，Lg 40nm。', { metal: 'TiN' });
+  assert.strictEqual(r.meta.metal, 'TiN');
+  assert.ok(r.metrics.predictive.applicable);
+  assert.ok(r.metrics.predictive.converged);
+  assert.strictEqual(r.metrics.predictive.phiM, 4.6);
+  assert.ok(Number.isFinite(r.metrics.vthPred));
+  assert.ok(Math.abs(r.metrics.vthDelta) > 0.01);
+  assert.ok(r.checks.some((c) => c.id === 'predictive_vth'));
+});
+
+test('auto metal stays target-inverted and predictive is self-consistent', () => {
+  const r = engine.generate(examples[0].text);
+  assert.strictEqual(r.meta.metal, 'auto');
+  assert.strictEqual(r.metrics.predictive.source, 'target');
+  assert.ok(Math.abs(r.metrics.vthDelta) < 0.03);
+});
+
+test('1D Poisson diagnostics do not pretend to apply to FinFET/GAA', () => {
+  assert.strictEqual(finfet.metrics.predictive.applicable, false);
+  assert.strictEqual(gaa.metrics.predictive.applicable, false);
+});
+
 test('deterministic output apart from timestamp', () => {
   assert.deepStrictEqual(blank(engine.generate(examples[1].text)), blank(engine.generate(examples[1].text)));
 });
