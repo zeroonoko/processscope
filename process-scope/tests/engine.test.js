@@ -184,6 +184,32 @@ test('1D Poisson diagnostics do not pretend to apply to FinFET/GAA', () => {
   assert.strictEqual(gaa.metrics.predictive.applicable, false);
 });
 
+test('Monte Carlo uncertainty is deterministic and ordered', () => {
+  assert.ok(planar.uncertainty.applicable);
+  assert.strictEqual(planar.uncertainty.n, 160);
+  assert.ok(planar.uncertainty.vth.p10 < planar.uncertainty.vth.p50);
+  assert.ok(planar.uncertainty.vth.p50 < planar.uncertainty.vth.p90);
+  assert.ok(planar.uncertainty.ion.p10 < planar.uncertainty.ion.p90);
+  const again = engine.generate(examples[0].text);
+  assert.strictEqual(again.uncertainty.vth.p50, planar.uncertainty.vth.p50);
+});
+
+test('Monte Carlo is skipped where 1D Poisson is not applicable', () => {
+  assert.strictEqual(finfet.uncertainty.applicable, false);
+  assert.strictEqual(gaa.uncertainty.applicable, false);
+  assert.ok(finfet.uncertainty.note.includes('not applicable'));
+});
+
+test('1D Poisson Vth agrees with the depletion approximation', () => {
+  const r = engine.generate('40nm 平面 MOSFET，Vdd 1.1V，Vth 0.35V，EOT 1.2nm，Lg 40nm。', { metal: 'TiN' });
+  const Vt = 0.025852;
+  const phiF = Vt * Math.log(5e17 / 1e10);
+  const Cox = 3.9 * 8.854e-14 / 1.2e-7;
+  const Qd = Math.sqrt(2 * 1.602e-19 * 11.7 * 8.854e-14 * 5e17 * 2 * phiF);
+  const analytic = (4.6 - (4.05 + 0.56 + phiF)) + 2 * phiF + Qd / Cox;
+  assert.ok(Math.abs(r.metrics.vthPred - analytic) < 0.03, r.metrics.vthPred + ' vs ' + analytic);
+});
+
 test('deterministic output apart from timestamp', () => {
   assert.deepStrictEqual(blank(engine.generate(examples[1].text)), blank(engine.generate(examples[1].text)));
 });

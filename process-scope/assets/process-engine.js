@@ -624,6 +624,39 @@
     });
   }
 
+  function uncertainty(ctx, p) {
+    if (!(ctx.deviceId === 'planar' || ctx.deviceId === 'ldmos')) {
+      return { applicable: false, note: 'Monte Carlo Vth requires the 1D Poisson diagnostic; FinFET/GAA are not applicable.' };
+    }
+    var seed = 0x5eed1234;
+    function rnd() { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }
+    function gauss() { return Math.sqrt(-2 * Math.log(Math.max(1e-12, rnd()))) * Math.cos(2 * Math.PI * rnd()); }
+    var eot0 = ctx.targets.eot, lg0 = ctx.targets.lg, na0 = ctx.targets.na, temp0 = ctx.targets.temp;
+    var phi0 = ctx.phiMPhysical || p.phiM;
+    var rows = [];
+    for (var i = 0; i < 160; i++) {
+      var c = Object.assign({}, ctx);
+      c.targets = Object.assign({}, ctx.targets);
+      c.targets.eot = clamp(eot0 * (1 + 0.05 * gauss()), 0.3, 100);
+      c.targets.lg = clamp(lg0 * (1 + 0.05 * gauss()), 3, 1000);
+      c.targets.na = clamp(na0 * Math.pow(10, 0.08 * gauss()), 1e14, 1e19);
+      c.targets.temp = clamp(temp0 + 10 * gauss(), 77, 500);
+      c.phiMPhysical = phi0 + 0.05 * gauss();
+      var q = physics(c);
+      if (!q.predictive || !q.predictive.applicable) continue;
+      rows.push({ vth: q.predictive.vth, ss: q.ss, ion: q.ionRaw, ioff: q.ioffRaw });
+    }
+    if (!rows.length) return { applicable: false, note: 'No converged Monte Carlo samples.' };
+    function quant(arr, f) { var a = arr.slice().sort(function (x, y) { return x - y; }); var idx = (a.length - 1) * f; var lo = Math.floor(idx), hi = Math.ceil(idx); return a[lo] + (a[hi] - a[lo]) * (idx - lo); }
+    function stats(key) {
+      var a = rows.map(function (r) { return r[key]; });
+      var mean = a.reduce(function (s, x) { return s + x; }, 0) / a.length;
+      var sd = Math.sqrt(a.reduce(function (s, x) { return s + (x - mean) * (x - mean); }, 0) / a.length);
+      return { p10: quant(a, 0.1), p50: quant(a, 0.5), p90: quant(a, 0.9), mean: mean, sigma: sd };
+    }
+    return { applicable: true, n: rows.length, vth: stats('vth'), ss: stats('ss'), ion: stats('ion'), ioff: stats('ioff'), note: 'EOT ±5%, Lg ±5%, Na ±0.08 decade, T ±10 K, Φm ±0.05 eV; deterministic LCG seed.' };
+  }
+
   function buildCurves(ctx, p) {
     var vg = [], idLog = [], idLin = [];
     var Ith = Math.min(p.ion * 0.25, p.ioff * Math.pow(10, ctx.targets.vth / (p.ss / 1000)));
@@ -1017,6 +1050,7 @@
     ctx.profile = profile;
     var p = physics(ctx);
     var sens = sensitivity(ctx, p);
+    var unc = uncertainty(ctx, p);
     var curves = buildCurves(ctx, p);
     var process = buildProcess(ctx, p);
     ctx.process = process;
@@ -1066,6 +1100,7 @@
       profiles: profile,
       curves: curves,
       sensitivity: sens,
+      uncertainty: unc,
       model: {
         version: MODEL_VERSION,
         calibration: 'none',
@@ -1074,6 +1109,7 @@
           diffusion: 'D = D0·exp(−Ea/kT); σ² = ΔRp² + 2Dt',
           quantum: 'E1 ≈ 1.98/tbody² eV; ΔVth = 0.5·E1 (FinFET/GAA)',
           predictive: '1D MOS Poisson at ψs=2φF; Vth from physical Φm, planar/LDMOS only',
+          uncertainty: '160-sample deterministic Monte Carlo; EOT ±5%, Lg ±5%, Na ±0.08 dec, T ±10 K, Φm ±0.05 eV',
           series: 'Rseries = 60/80/120 Ω·µm (GAA/FinFET/Planar)',
           ion: 'Ion0 = 0.26·lgFactor·Weff·vsat·Cox·(Vdd−Vth); series correction',
           ioff: 'Ioff = I0·10^(−(Vth−0.3)/SS)·10^(DIBL·Vdd/SS)'

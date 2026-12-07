@@ -359,6 +359,20 @@
         return [s.label, (s.dSS > 0 ? '+' : '') + s.dSS, (s.dDIBL > 0 ? '+' : '') + s.dDIBL, (s.dIonPct > 0 ? '+' : '') + s.dIonPct + '%', (s.dIoffPct > 0 ? '+' : '') + s.dIoffPct + '%', (s.dPhiM > 0 ? '+' : '') + s.dPhiM];
       })
     );
+    var u = r.uncertainty;
+    if (u && u.applicable) {
+      $('#uncertaintyTable').innerHTML = table(
+        ['量', 'P10', 'P50', 'P90', 'σ'],
+        [
+          ['Vth (V)', fmt(u.vth.p10, 3), fmt(u.vth.p50, 3), fmt(u.vth.p90, 3), fmt(u.vth.sigma, 3)],
+          ['SS (mV/dec)', fmt(u.ss.p10, 1), fmt(u.ss.p50, 1), fmt(u.ss.p90, 1), fmt(u.ss.sigma, 1)],
+          ['Ion (µA/µm)', fmt(u.ion.p10, 0), fmt(u.ion.p50, 0), fmt(u.ion.p90, 0), fmt(u.ion.sigma, 0)],
+          ['Ioff (nA/µm)', fmtIoff(u.ioff.p10), fmtIoff(u.ioff.p50), fmtIoff(u.ioff.p90), fmtIoff(u.ioff.sigma)]
+        ]
+      ) + '<p class="small">' + esc(u.note) + '</p>';
+    } else {
+      $('#uncertaintyTable').innerHTML = '<p class="small">' + esc(u ? u.note : '不适用') + '</p>';
+    }
   }
 
   // ------------------------------------------------------------ credibility

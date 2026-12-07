@@ -61,13 +61,13 @@ python -m http.server 8124 --bind 127.0.0.1
 ## 测试与评估
 
 ```powershell
-node tests/engine.test.js   # 25 个单元/回归测试
+node tests/engine.test.js   # 28 个单元/回归测试
 node tests/eval.js          # 4 个案例 + 2 个压力案例，输出 JSON
 ```
 
 当前结果（2026-12-07，model v1.3）：
 
-- 25/25 测试通过
+- 28/28 测试通过
 - 4/4 器件识别、4/4 节点识别
 - 24/24 预期剖面层命中
 - 52 pass / 11 warn / 0 fail
